@@ -82,6 +82,13 @@ label{display:block;margin:10px 0 4px;font-weight:600}
 #zone{display:block;margin-top:5px;padding-top:4px;border-top:3px solid var(--cyan);font-size:17px;font-weight:600;text-shadow:0 1px 6px #000,0 0 3px #000}
 body.nav #city{font-size:26px}body.nav #zone{font-size:15px;border-width:2px}
 #res:not([hidden])~#brand{display:none}
+#login{position:fixed;z-index:10;inset:0;overflow:auto;background:radial-gradient(120% 60% at 50% 0,#12305a,#070b14 70%);display:grid;padding:calc(24px + var(--st)) 20px calc(24px + var(--sb))}
+#login form{width:100%;max-width:380px;margin:auto}
+#login img{display:block;width:92px;height:92px;border-radius:22px;margin:0 auto 10px}
+#login h1{margin:0 0 16px;text-align:center;font-size:44px;line-height:1;font-style:italic}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+#login .go,#login .link{width:100%;margin-top:14px}.link{background:none;border:0;color:var(--cyan)}
+#lmsg{min-height:22px;color:#ffd5da}#lmsg.ok{color:var(--grn)}
 #north i{display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;line-height:1}
 #north i::before{content:'';border:6px solid transparent;border-top:0;border-bottom:15px solid var(--red);margin-bottom:1px}
 .lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
@@ -104,6 +111,7 @@ body.nav #toast{top:calc(130px + var(--st))}
   <form id="sf" class="card" role="search">
     <input id="q" type="search" placeholder="¿A dónde vamos?" aria-label="Buscar destino" autocomplete="off" enterkeyhint="search">
     <button class="go" aria-label="Buscar" data-i="find"></button>
+    <button type="button" id="bacc" aria-label="Mi cuenta" data-i="user"></button>
   </form>
   <div id="res" class="card" hidden></div>
   <div id="turn" class="card" hidden aria-live="polite"><span id="tico"></span><div><div id="tdist"></div><div id="ttxt"></div></div></div>
@@ -123,6 +131,22 @@ body.nav #toast{top:calc(130px + var(--st))}
 
 <section id="sheet" class="card" hidden></section>
 <div id="toast" class="card" role="status" hidden></div>
+
+<div id="login" hidden>
+  <form id="lf">
+    <img src="icon.png" alt="">
+    <h1>Rumbo</h1>
+    <div class="seg"><button type="button" id="lin" aria-pressed="true">Entrar</button><button type="button" id="lup" aria-pressed="false">Crear cuenta</button></div>
+    <div id="lnb" hidden><label for="ln">Tu nombre</label><input id="ln" maxlength="24" autocomplete="nickname"></div>
+    <label for="le">Correo</label><input id="le" type="email" required autocomplete="username" autocapitalize="none">
+    <label for="lp">Contraseña</label><input id="lp" type="password" required minlength="6" autocomplete="current-password">
+    <p id="lmsg" role="status"></p>
+    <button class="go" id="lgo" style="margin-top:0">Entrar</button>
+    <button type="button" class="link" id="lforgot">He olvidado la contraseña</button>
+    <p class="note" id="lnote" hidden>Tus sitios y rutas se guardan en Firebase, de Google, en Madrid. Los demás usuarios no pueden verlos, pero quien administra Rumbo sí tiene acceso.</p>
+    <button type="button" class="link" id="lguest">Usar sin cuenta</button>
+  </form>
+</div>
 
 <nav id="tabs">
   <button data-tab="map" aria-pressed="true"><span data-i="nav"></span>Mapa</button>
@@ -154,6 +178,7 @@ const P={
  find:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',layers:'<path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/>',
  voice:'<path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/>',mute:'<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',
  list:'<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',cut:'<path d="M3 9h13M3 15h13M14 5l7 7-7 7"/>',anchor:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4 14a8 7 0 0 0 16 0"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
  target:'<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',nav:'<path d="m3 11 18-8-8 18-2-8z"/>',
  route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a4 4 0 0 0 0-7H9a4 4 0 0 1 0-7h7"/>',
  star:'<path d="m12 3 2.8 5.8 6.2.9-4.500 4.400 1.100 6.300L12 17.400 6.400 20.400l1.100-6.300L3 9.700l6.200-.9z"/>',
@@ -181,8 +206,12 @@ const toast=(msg,label,fn)=>{const t=$('toast');t.textContent=msg;t.hidden=false
 /* ---------- Datos guardados en este dispositivo ---------- */
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast('No queda espacio para guardar. Exporta y borra rutas antiguas.');return false}};
-const S=Object.assign({places:[],tracks:[],name:'',id:uid(),sat:true,voice:true,group:'',show:{},d3:true},load('rumbo.v1',{}));
-const save=()=>put('rumbo.v1',S);
+const BASE='rumbo.v1';
+let user=null,UID=load('rumbo.uid','')||'',KEY=UID?BASE+'.'+UID:BASE;
+const S=Object.assign({places:[],tracks:[],name:'',id:uid(),sat:true,voice:true,group:'',show:{},d3:true},load(KEY,{}));
+const save=()=>{const ok=put(KEY,S);if(ok)queueSync();return ok};
+let syncT;
+const queueSync=()=>{if(!user)return;clearTimeout(syncT);syncT=setTimeout(()=>sync(),400)};
 let rec=load('rumbo.rec',null);
 save();
 
@@ -443,10 +472,91 @@ const refreshGroup=()=>{const a=$('pals');if(a){a.innerHTML=palRows();$('gst').t
 const shareLink=async(text,url)=>{try{if(navigator.share){await navigator.share({text,url});return}}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(text+' '+url);toast('Enlace copiado')}catch{toast('No se pudo copiar el enlace')}};
 
+/* ---------- Cuentas y sincronización (Firebase) ---------- */
+const FB={apiKey:'AIzaSyC8T5e9YTW8ox4SbrZXgOp0qPOYl3kMD1Y',authDomain:'rumbo-b576e.firebaseapp.com',projectId:'rumbo-b576e',storageBucket:'rumbo-b576e.firebasestorage.app',messagingSenderId:'747987695572',appId:'1:747987695572:web:c0c3c641368c18d8194841'};
+const FBV='https://cdn.jsdelivr.net/npm/firebase@11.10.0/firebase-',FBS=[['app','sha384-b1CWci0SaI05xAJao7+U+7e+gNKOl4vZnNQHy/DYL4qnfACkhq8nV/8rasGUskSc'],['auth','sha384-0Gg4gw2/vCGckM+XGxUmijbO/g+KBWwhLeWlPzehXm7IyXIW1dXJT3FKBdJ8wK+B'],['firestore','sha384-Ge64KfBOULClHbopA+CuNwcDKcmElYkeU/wCXmAiWN0pqlbET6cPN8IiwMz9w33f']];
+let auth=null,db=null,unsub=[],syncErr='';
+/* cada tipo: campos en orden fijo, cómo se guarda en la nube y cómo se lee */
+const KIND={
+ places:{out:p=>({id:p.id,name:p.name,cat:p.cat,at:[p.at[0],p.at[1]]}),in:d=>({id:d.id,name:String(d.name),cat:String(d.cat),at:d.at}),sort:null},
+ tracks:{out:t=>({id:t.id,name:t.name,t:t.t,end:t.end,m:t.m,max:t.max,pts:JSON.stringify(t.pts)}),in:d=>({id:d.id,name:String(d.name),t:d.t,end:d.end,m:d.m,max:d.max,pts:JSON.parse(d.pts)}),sort:(a,b)=>b.t-a.t}};
+const sig=o=>{const s=JSON.stringify(o);let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=a*33^c;b=b*33^c}return(a>>>0).toString(36)+(b>>>0).toString(36)+s.length.toString(36)};
+let remote={places:null,tracks:null},known={places:{},tracks:{}},flying=0;
+const saveKnown=()=>put('rumbo.sync.'+UID,known);
+/* mezcla a tres bandas: lo de aquí, lo de la nube y lo último que se sabía igual */
+const sync=()=>{if(!user||!db)return;const u=user.uid;let changed=false;
+ for(const k of Object.keys(KIND)){const R=remote[k];if(!R)continue;const K=known[k],col=db.collection('users').doc(u).collection(k),here=new Map(S[k].map(x=>[x.id,x]));
+  const push=(id,op,after)=>{flying++;op.then(()=>{if(UID!==u)return;after();saveKnown();syncErr=''}).catch(e=>{syncErr=e.code||'error'}).finally(()=>{flying--;accUi()})};
+  for(const id of new Set([...here.keys(),...Object.keys(R),...Object.keys(K)])){
+   const x=here.get(id),o=x&&KIND[k].out(x),l=o?sig(o):undefined,r=R[id]?.s,b=K[id];
+   if(l===r){if(l===undefined)delete K[id];else K[id]=l;continue}
+   if(l!==b){ /* cambió aquí: se sube */
+    if(o){R[id]={s:l,d:o};push(id,col.doc(id).set(o),()=>{K[id]=l})}else{delete R[id];push(id,col.doc(id).delete(),()=>{delete K[id]})}
+   }else{ /* cambió en otro móvil: se baja */
+    changed=true;if(r===undefined){here.delete(id);delete K[id]}else{try{here.set(id,KIND[k].in(R[id].d));K[id]=r}catch{}}}}
+  if(changed){S[k]=[...here.values()];if(KIND[k].sort)S[k].sort(KIND[k].sort)}}
+ if(changed){put(KEY,S);drawPlaces();if(['places','rec'].includes(cur))tab(cur)}
+ saveKnown();accUi()};
+const listen=()=>{for(const k of Object.keys(KIND))unsub.push(db.collection('users').doc(user.uid).collection(k).onSnapshot({includeMetadataChanges:true},q=>{
+  if(q.metadata.fromCache||q.metadata.hasPendingWrites)return;const m={};q.docs.forEach(d=>{const v=d.data();try{m[d.id]={d:v,s:sig(KIND[k].out(KIND[k].in(v)))}}catch{}});remote[k]=m;sync()},e=>{syncErr=e.code||'error';accUi()}))};
+const pending=()=>{if(!user)return 0;if(flying)return 1;for(const k of Object.keys(KIND)){if(!remote[k])return S[k].some(x=>sig(KIND[k].out(x))!==known[k][x.id])?1:0;const ids=new Set(S[k].map(x=>x.id));if(S[k].some(x=>sig(KIND[k].out(x))!==known[k][x.id])||Object.keys(known[k]).some(i=>!ids.has(i)))return 1}return 0};
+/* cambia los datos en pantalla a los de otra cuenta (o a ninguna) */
+const useData=id=>{const keep={id:S.id,sat:S.sat,voice:S.voice,show:S.show,d3:S.d3,group:S.group},guest=id&&!UID?{places:S.places,tracks:S.tracks}:null;
+ UID=id;KEY=id?BASE+'.'+id:BASE;put('rumbo.uid',id);
+ Object.assign(S,{places:[],tracks:[],name:''},load(KEY,{}),keep);known=Object.assign({places:{},tracks:{}},id?load('rumbo.sync.'+id,{}):{});remote={places:null,tracks:null};
+ if(guest&&(guest.places.length||guest.tracks.length)){for(const k of Object.keys(KIND))S[k]=[...S[k],...guest[k].filter(x=>!S[k].some(y=>y.id===x.id))];S.tracks.sort(KIND.tracks.sort);
+  if(put(KEY,S))put(BASE,{...load(BASE,{}),places:[],tracks:[]})}
+ else put(KEY,S);
+ clearTarget();if(!rec)setLine('track');drawPlaces();if(cur!=='map')tab('map')};
+const onUser=u=>{unsub.forEach(f=>f());unsub=[];clearTimeout(syncT);
+ if(u){user=u;if(UID!==u.uid)useData(u.uid);if(!S.name&&u.displayName){S.name=u.displayName;put(KEY,S)}closeLogin();listen()}
+ else{user=null;if(UID)useData('');if(!load('rumbo.guest',0))openLogin()}
+ accUi()};
+const ERR={'auth/invalid-credential':'El correo o la contraseña no son correctos.','auth/invalid-login-credentials':'El correo o la contraseña no son correctos.','auth/wrong-password':'El correo o la contraseña no son correctos.','auth/user-not-found':'El correo o la contraseña no son correctos.','auth/email-already-in-use':'Ya hay una cuenta con ese correo. Pulsa «Entrar».','auth/invalid-email':'Ese correo no es válido.','auth/weak-password':'Usa una contraseña de 6 caracteres o más.','auth/password-does-not-meet-requirements':'Esa contraseña es demasiado débil.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos.','auth/network-request-failed':'No hay conexión. Inténtalo de nuevo.'};
+const why=e=>ERR[e?.code]||'No se ha podido completar. Inténtalo de nuevo.';
+let signup=false,busy=false;
+const lmsg=(t,ok)=>{$('lmsg').textContent=t;$('lmsg').className=ok?'ok':''};
+const mode=n=>{signup=n;$('lin').setAttribute('aria-pressed',String(!n));$('lup').setAttribute('aria-pressed',String(n));$('lnb').hidden=$('lnote').hidden=!n;$('lforgot').hidden=n;$('ln').required=n;$('lp').autocomplete=n?'new-password':'current-password';$('lgo').textContent=n?'Crear cuenta':'Entrar';lmsg('')};
+const openLogin=()=>{$('login').hidden=false};
+const closeLogin=()=>{if($('login').hidden)return;$('login').hidden=true;$('lp').value='';lmsg('');if(watch===null&&!me)helloGps()};
+$('lin').onclick=()=>mode(false);$('lup').onclick=()=>mode(true);
+$('lguest').onclick=()=>{put('rumbo.guest',1);closeLogin()};
+$('lf').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('lgo').disabled=true;lmsg('Un momento…',true);const mail=$('le').value.trim(),pass=$('lp').value,name=$('ln').value.trim();
+ try{await fbReady;
+  if(signup){const c=await auth.createUserWithEmailAndPassword(mail,pass);S.name=name;save();c.user.updateProfile({displayName:name}).catch(()=>{});toast('Cuenta creada. Hola, '+name)}
+  else await auth.signInWithEmailAndPassword(mail,pass);
+  put('rumbo.guest',0);lmsg('')}catch(x){lmsg(why(x))}
+ busy=false;$('lgo').disabled=false};
+$('lforgot').onclick=async()=>{const m=$('le').value.trim();if(!m||!$('le').checkValidity()){lmsg('Escribe primero tu correo.');$('le').focus();return}
+ try{await fbReady;await auth.sendPasswordResetEmail(m);lmsg('Si hay una cuenta con ese correo, te llegará un enlace. Mira también en spam.',true)}catch(x){x?.code==='auth/user-not-found'?lmsg('Si hay una cuenta con ese correo, te llegará un enlace. Mira también en spam.',true):lmsg(why(x))}};
+const logout=async()=>{if(rec){toast('Para y guarda la ruta antes de salir');return}if(nav)stopNav();
+ const id=UID,left=pending();leaveGroup();try{await auth.signOut()}catch(x){toast(why(x));return}
+ if(!left)try{localStorage.removeItem(BASE+'.'+id);localStorage.removeItem('rumbo.sync.'+id)}catch{}
+ toast(left?'Has salido. Hay cambios sin subir: se subirán cuando vuelvas a entrar en este móvil.':'Has salido de tu cuenta')};
+const removeAccount=async()=>{const p=$('dp').value,b=$('dgo');if(!p||busy)return;if(rec){toast('Para la grabación antes');return}busy=true;b.disabled=true;$('dmsg').textContent='Borrando…';
+ try{const u=auth.currentUser,id=u.uid;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,p));
+  unsub.forEach(f=>f());unsub=[];clearTimeout(syncT);
+  for(const k of Object.keys(KIND)){const q=await db.collection('users').doc(id).collection(k).get({source:'server'});for(const d of q.docs)await d.ref.delete()}
+  leaveGroup();await u.delete();try{localStorage.removeItem(BASE+'.'+id);localStorage.removeItem('rumbo.sync.'+id)}catch{}toast('Cuenta borrada')}
+ catch(x){if($('dmsg'))$('dmsg').textContent=why(x);b.disabled=false;if(user&&!unsub.length)listen()}
+ busy=false};
+const syncText=()=>syncErr==='permission-denied'?'La nube ha rechazado los datos.':syncErr?'Error al sincronizar. Se reintentará.':pending()?(navigator.onLine?'Sincronizando…':'Sin conexión. Se subirá después.'):'Todo guardado en tu cuenta.';
+const accUi=()=>{$('bacc').style.color=user?'var(--cyan)':'';if($('sst'))$('sst').textContent=syncText()};
+const askGps=()=>toast('Activa el GPS para ver dónde estás','Activar',()=>$('bme').click());
+const helloGps=()=>{const q=navigator.permissions?.query({name:'geolocation'});q?q.then(p=>p.state==='granted'?startGps():askGps()).catch(askGps):askGps()};
+const loadJs=(src,integrity)=>new Promise((ok,no)=>{const e=document.createElement('script');Object.assign(e,{src,integrity,crossOrigin:'anonymous',onload:ok,onerror:()=>{e.remove();no({code:'auth/network-request-failed'})}});document.head.append(e)});
+let fbReady;
+const startFb=()=>{fbReady=(async()=>{if(!window.firebase?.apps?.length){for(const[n,h]of FBS)await loadJs(FBV+n+'-compat.js',h);firebase.initializeApp(FB)}
+  if(!auth){auth=firebase.auth();db=firebase.firestore();auth.languageCode='es';auth.onAuthStateChanged(onUser)}})();fbReady.catch(()=>{})};
+addEventListener('online',()=>{if(!auth)startFb();else accUi()});
+$('bacc').onclick=()=>{if(UID||user)tab(cur==='account'?'map':'account');else openLogin()};
+
 /* ---------- Paneles ---------- */
 const head=t=>`<button id="shut" data-a="shut" aria-label="Cerrar">${ico('x')}</button><h2>${t}</h2>`;
 const navSheet=()=>{$('sheet').hidden=false;$('sheet').innerHTML=`<div class="row" style="border:0;padding:0"><div><b>${esc(nav.to.name)}</b><small>${esc(nav.info||'')}</small></div><button class="bad" data-a="stopnav">Terminar</button></div>`};
 const V={
+ account:()=>head(esc(S.name||'Mi cuenta'))+`<p>${esc(user?.email||'Sin conexión con tu cuenta')}</p><p id="sst">${esc(syncText())}</p><p>${S.places.length} sitios · ${S.tracks.length} rutas</p><div class="acts"><button data-a="logout">Salir de la cuenta</button><button class="bad" data-a="askdel">Borrar cuenta</button></div>`,
+ delacc:()=>head('Borrar mi cuenta')+`<p>Se borrarán tu cuenta y todos tus sitios y rutas. No se puede deshacer.</p><label for="dp">Escribe tu contraseña</label><input id="dp" type="password" autocomplete="current-password"><p id="dmsg" role="status"></p><div class="acts"><button data-a="account">Cancelar</button><button class="bad" id="dgo" data-a="delacc">Borrar para siempre</button></div>`,
  legend:()=>{const b=(k,ic,t)=>`<button data-a="layer" data-id="${k}" aria-pressed="${shown(k)}">${ic}${t}</button>`;
   return head('Leyenda')+`<p>Toca una capa para mostrarla u ocultarla. Los iconos aparecen al acercar el mapa.</p><div class="lg">${Object.entries(POI).map(([k,c])=>b(k,`<span class="pin" style="--c:${c[2]}">${ico(c[1])}</span>`,c[0])).join('')}${b('ped','<span class="dash" style="--c:#ff4a5e"></span>','Zona peatonal')}${b('zone','<span class="dash" style="--c:#e8f2ff;border-radius:50%"></span>','Radio de 5 km')}</div>
   <div style="margin-top:12px">${[['#ffd42e','Autovía y ruta principal'],['#dc4dff','Ruta secundaria'],['#27dff5','Carretera local'],['#4dffa0','Camino o ruta escénica'],['#8fa3c4','Calle']].map(([c,t])=>`<div class="key"><i style="--c:${c}"></i>${t}</div>`).join('')}</div><p class="note">Los radares salen de OpenStreetMap y pueden faltar. Respeta siempre los límites.</p>`},
@@ -476,6 +586,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;const 
 const takeName=()=>{const i=$('gn');if(i){const n=i.value.trim();if(!n){toast('Escribe tu nombre primero');i.focus();return false}S.name=n;save()}return true};
 const base=()=>location.origin+location.pathname;
 const A={
+ logout:()=>{if(auth&&user)logout();else toast('Necesitas conexión para salir')},askdel:()=>{if(user)tab('delacc');else toast('Necesitas conexión')},delacc:removeAccount,account:()=>tab('account'),
  layer:id=>{S.show[id]=!shown(id);save();for(const l of CAPAS[id])if(map?.getLayer(l))map.setLayoutProperty(l,'visibility',shown(id)?'visible':'none');if(id==='radar')getRadars();const y=$('sheet').scrollTop;tab('legend');$('sheet').scrollTop=y},
  shut:()=>{if(cur==='dest')clearTarget();if(cur==='track'&&!rec)setLine('track');tab('map')},
  calc,nav:()=>startNav(false),sim:()=>startNav(true),stopnav:stopNav,rec:toggleRec,
@@ -507,12 +618,14 @@ $('sheet').addEventListener('submit',e=>{e.preventDefault();const name=$('pn').v
  if(save()){drawPlaces();clearTarget();tab('places');toast('Sitio guardado')}});
 
 /* ---------- Arranque ---------- */
+if(!UID&&!load('rumbo.guest',0))openLogin();
 drawPlaces();paintButtons();recUi();
 const inv=location.hash.match(/^#g=([a-z2-9-]+)$/);
 if(inv)history.replaceState(null,'',base());
 if(inv&&okCode(inv[1]))joinGroup(inv[1]);else if(okCode(S.group))joinGroup(S.group).then(()=>{if(cur==='group')tab('map')});
 if(rec){setLine('track',rec.pts.map(p=>p.slice(0,2)));startGps();keepAwake();toast('Sigo grabando la ruta que dejaste abierta')}
-else navigator.permissions?.query({name:'geolocation'}).then(p=>p.state==='granted'?startGps():toast('Activa el GPS para ver dónde estás','Activar',()=>$('bme').click())).catch(()=>toast('Activa el GPS para ver dónde estás','Activar',()=>$('bme').click()));
+else if($('login').hidden)helloGps();
+startFb();
 }
 </script>
 </body>
