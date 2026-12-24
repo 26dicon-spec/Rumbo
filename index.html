@@ -123,6 +123,10 @@ body.nav #ptt{bottom:calc(166px + var(--sb))}body.walk #recbar{bottom:calc(188px
 #mf{display:flex;gap:6px;margin-top:10px}#mf input{flex:1}#mf button{width:50px;flex:none;padding:0;display:grid;place-items:center}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.gal button{padding:0;overflow:hidden;aspect-ratio:1}.gal img{display:block;width:100%;height:100%;object-fit:cover}
 .chk{display:flex;align-items:center;gap:10px;font-weight:400}.chk input{width:24px;min-height:24px;flex:none;accent-color:var(--cyan)}
+.av{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;overflow:hidden;flex:none;background:#1d3557;color:var(--cyan);border:2px solid var(--cyan);font-weight:700;font-style:normal}.row>.av{flex:none}.av img,.pal i img{display:block;width:100%;height:100%;object-fit:cover}.av.xl{width:92px;height:92px;font-size:38px}.pal i{overflow:hidden}
+.pal.ph i{width:44px;height:44px}.who{display:flex;align-items:center;gap:14px;margin:10px 0}.who>div{flex:1;overflow-wrap:anywhere}.who b{display:block;font-size:22px;line-height:1.15}
+.car{display:block;width:100%;max-height:34vh;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin-top:10px}#bacc .av{width:34px;height:34px;font-size:15px}
+.ms .hd{display:flex;align-items:center;gap:6px}.ms .hd .av{width:26px;height:26px;font-size:12px;border-width:1px}.row.tap{width:100%;border:0;border-bottom:1px solid #1a2c47;border-radius:0;background:none;padding:10px 0;text-align:left}
 #view{position:fixed;z-index:11;inset:0;background:#04070de8;display:grid;grid-template-rows:1fr auto;padding:calc(12px + var(--st)) 12px calc(12px + var(--sb))}#view img{width:100%;height:100%;min-height:0;object-fit:contain}#view p{text-align:center}
 body.kb #sheet{bottom:var(--kb);max-height:calc(var(--vh) - 16px)}body.kb #chat{height:calc(var(--vh) - 250px);min-height:90px}body.kb #tabs{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -211,7 +215,7 @@ const P={
  route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a4 4 0 0 0 0-7H9a4 4 0 0 1 0-7h7"/>',
  star:'<path d="m12 3 2.8 5.8 6.2.9-4.500 4.400 1.100 6.300L12 17.400 6.400 20.400l1.100-6.300L3 9.700l6.200-.9z"/>',
  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',send:'<path d="M4 12 20 4l-5 16-4-6zM11 14l9-10"/>',
- people:'<circle cx="9" cy="8" r="3.500"/><path d="M2 20a7 7 0 0 1 14 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14a7 7 0 0 1 4 6"/>',
+ car:'<path d="M3 16v-4l2-5h14l2 5v4zM3 12h18M6 16v2M18 16v2"/>',people:'<circle cx="9" cy="8" r="3.500"/><path d="M2 20a7 7 0 0 1 14 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14a7 7 0 0 1 4 6"/>',
  x:'<path d="M5 5l14 14M19 5 5 19"/>',home:'<path d="m3 11 9-8 9 8M6 9v11h12V9"/>',
  wrench:'<path d="M15 6a4 4 0 0 0 5 5l-9 9a2.800 2.800 0 0 1-4-4l9-9"/>',fuel:'<path d="M5 21V4h9v17M3 21h13M5 10h9M14 8l4 3v6a1.500 1.500 0 0 0 3 0V9l-3-3"/>',
  food:'<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-3 8 0 10"/>',cam:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
@@ -237,7 +241,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast('No queda espacio para guardar. Exporta y borra rutas antiguas.');return false}};
 const BASE='rumbo.v1';
 let user=null,UID=load('rumbo.uid','')||'',KEY=UID?BASE+'.'+UID:BASE;
-const S=Object.assign({places:[],tracks:[],groups:[],name:'',id:uid(),sat:true,voice:true,group:'',show:{},d3:true},load(KEY,{}));
+const S=Object.assign({places:[],tracks:[],groups:[],prof:[],name:'',id:uid(),sat:true,voice:true,group:'',show:{},d3:true},load(KEY,{}));
 const save=()=>{const ok=put(KEY,S);if(ok)queueSync();return ok};
 let syncT;
 const queueSync=()=>{if(!user)return;clearTimeout(syncT);syncT=setTimeout(()=>sync(),400)};
@@ -544,16 +548,16 @@ const joinGroup=async(code,title)=>{leaveGroup();if(!window.crypto?.subtle){toas
  }catch{if(G===g){g.fail=true;toast('No se pudo conectar con el grupo.');if(cur==='group')tab('group')}}};
 const pal=(g,o)=>{const n=String(o.n||'Alguien').slice(0,24);let x=g.pals[o.id];
  if(!x){const h=[...o.id].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7),q=pin(o.at,`<i></i><span></span>`,'pal',`hsl(${h} 90% 65%)`);x=g.pals[o.id]={m:q.m,el:q.el};q.el.onclick=e=>{e.stopPropagation();if(!nav)choose({at:x.at,name:x.n})}}
- Object.assign(x,{at:o.at,n,t:o.t,v:+o.v||0});x.el.querySelector('i').textContent=n[0].toUpperCase();x.el.querySelector('span').textContent=n;x.el.classList.remove('old');x.m?.setLngLat(o.at)};
+ Object.assign(x,{at:o.at,n,t:o.t,v:+o.v||0,u:typeof o.u==='string'?o.u:''});if(x.u&&room?.ready&&room.members.includes(x.u)&&o.pv&&room.pro[x.u]?.s!==o.pv)getPro(room,x.u,o.pv);palFace(x);x.el.querySelector('span').textContent=n;x.el.classList.remove('old');x.m?.setLngLat(o.at)};
 const leaveGroup=()=>{stopShare();walkOff();closeRoom();if(G){Object.values(G.pals).forEach(p=>p.m?.remove());const c=G.c;if(c)setTimeout(()=>c.end(),600)}G=null;S.group='';save()};
 const startShare=min=>{if(!G||!startGps())return;share={until:min?Date.now()+min*60000:Infinity,last:0};keepAwake();tab('group')};
 const stopShare=()=>{if(!share)return;share=null;G?.send?.({bye:1});keepAwake();if(cur==='group')tab('group')};
 setInterval(()=>{const now=Date.now();
  if(W.on&&G?.on&&now-W.hi>10000){W.hi=now;voice({k:'hi'})}
- if(share){if(now>share.until){stopShare();toast('Has dejado de compartir tu ubicación')}else if(G?.on&&me&&!me.sim&&now-me.t<60000&&now-share.last>5000){share.last=now;G.send({at:me.at,v:Math.round(me.v*3.6),n:S.name}).catch(()=>{})}}
+ if(share){if(now>share.until){stopShare();toast('Has dejado de compartir tu ubicación')}else if(G?.on&&me&&!me.sim&&now-me.t<60000&&now-share.last>5000){share.last=now;G.send({at:me.at,v:Math.round(me.v*3.6),n:S.name,...(user?{u:user.uid,pv:proSig()}:{})}).catch(()=>{})}}
  if(G)for(const[id,p]of Object.entries(G.pals)){if(now-p.t>900000){p.m?.remove();delete G.pals[id]}else p.el.classList.toggle('old',now-p.t>60000)}
  if(cur==='group')refreshGroup()},2000);
-const palRows=()=>{const l=Object.entries(G?.pals||{});return l.length?l.map(([id,p])=>{const s=Math.round((Date.now()-p.t)/1000);return`<div class="row"><div>${esc(p.n)}<small>${me?km(dist(me.at,p.at))+' · ':''}${p.v} km/h · hace ${s<60?s+' s':Math.round(s/60)+' min'}</small></div><button data-a="pal" data-id="${esc(id)}">Ver</button></div>`}).join(''):'<p>Aún no hay nadie más compartiendo.</p>'};
+const palRows=()=>{const l=Object.entries(G?.pals||{});return l.length?l.map(([id,p])=>{const s=Math.round((Date.now()-p.t)/1000);return`<div class="row">${face(room?.pro[p.u]?.av,p.n)}<div>${esc(p.n)}<small>${me?km(dist(me.at,p.at))+' · ':''}${p.v} km/h · hace ${s<60?s+' s':Math.round(s/60)+' min'}</small></div><button data-a="pal" data-id="${esc(id)}">Ver</button></div>`}).join(''):'<p>Aún no hay nadie más compartiendo.</p>'};
 const refreshGroup=()=>{const a=$('pals');if(a){a.innerHTML=palRows();$('gst').textContent=G?.on?'Conectado':G?.fail?'Sin conexión':'Conectando…';const w=$('wst');if(w)w.textContent=walkText()}};
 const shareLink=async(text,url)=>{try{if(navigator.share){await navigator.share({text,url});return}}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(text+' '+url);toast('Enlace copiado')}catch{toast('No se pudo copiar el enlace')}};
@@ -566,9 +570,10 @@ let auth=null,db=null,unsub=[],syncErr='';
 const KIND={
  places:{out:p=>({id:p.id,name:p.name,cat:p.cat,at:[p.at[0],p.at[1]]}),in:d=>({id:d.id,name:String(d.name),cat:String(d.cat),at:d.at}),sort:null},
  tracks:{out:t=>({id:t.id,name:t.name,t:t.t,end:t.end,m:t.m,max:t.max,pts:JSON.stringify(t.pts)}),in:d=>({id:d.id,name:String(d.name),t:d.t,end:d.end,m:d.m,max:d.max,pts:JSON.parse(d.pts)}),sort:(a,b)=>b.t-a.t},
- groups:{out:g=>({id:g.id,code:g.code,name:g.name}),in:d=>({id:d.id,code:String(d.code),name:String(d.name)}),sort:null}};
+ groups:{out:g=>({id:g.id,code:g.code,name:g.name}),in:d=>({id:d.id,code:String(d.code),name:String(d.name)}),sort:null},
+ prof:{out:p=>({id:'me',n:p.n,av:p.av,car:p.car,img:p.img}),in:d=>({id:'me',n:String(d.n),av:String(d.av),car:String(d.car),img:String(d.img)}),sort:null}};
 const sig=o=>{const s=JSON.stringify(o);let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=a*33^c;b=b*33^c}return(a>>>0).toString(36)+(b>>>0).toString(36)+s.length.toString(36)};
-let remote={places:null,tracks:null,groups:null},known={places:{},tracks:{},groups:{}},flying=0;
+let remote={places:null,tracks:null,groups:null,prof:null},known={places:{},tracks:{},groups:{},prof:{}},flying=0;
 const saveKnown=()=>put('rumbo.sync.'+UID,known);
 /* mezcla a tres bandas: lo de aquí, lo de la nube y lo último que se sabía igual */
 const sync=()=>{if(!user||!db)return;const u=user.uid;let changed=false;
@@ -582,19 +587,19 @@ const sync=()=>{if(!user||!db)return;const u=user.uid;let changed=false;
    }else{ /* cambió en otro móvil: se baja */
     changed=true;if(r===undefined){here.delete(id);delete K[id]}else{try{here.set(id,KIND[k].in(R[id].d));K[id]=r}catch{}}}}
   if(changed){S[k]=[...here.values()];if(KIND[k].sort)S[k].sort(KIND[k].sort)}}
- if(changed){put(KEY,S);drawPlaces();if(['places','rec'].includes(cur)||cur==='group'&&!G)tab(cur)}
+ if(changed){const n=S.prof[0]?.n;if(n)S.name=n;put(KEY,S);drawPlaces();faceBtn();sharePro();if(cur==='account')tab(cur);if(['places','rec'].includes(cur)||cur==='group'&&!G)tab(cur)}
  saveKnown();accUi()};
 const listen=()=>{for(const k of Object.keys(KIND))unsub.push(db.collection('users').doc(user.uid).collection(k).onSnapshot({includeMetadataChanges:true},q=>{
   if(q.metadata.fromCache||q.metadata.hasPendingWrites)return;const m={};q.docs.forEach(d=>{const v=d.data();try{m[d.id]={d:v,s:sig(KIND[k].out(KIND[k].in(v)))}}catch{}});remote[k]=m;sync()},e=>{syncErr=e.code||'error';accUi()}))};
 const pending=()=>{if(!user)return 0;if(flying)return 1;for(const k of Object.keys(KIND)){if(!remote[k])return S[k].some(x=>sig(KIND[k].out(x))!==known[k][x.id])?1:0;const ids=new Set(S[k].map(x=>x.id));if(S[k].some(x=>sig(KIND[k].out(x))!==known[k][x.id])||Object.keys(known[k]).some(i=>!ids.has(i)))return 1}return 0};
 /* cambia los datos en pantalla a los de otra cuenta (o a ninguna) */
-const useData=id=>{const keep={id:S.id,sat:S.sat,voice:S.voice,show:S.show,d3:S.d3,group:S.group},guest=id&&!UID?{places:S.places,tracks:S.tracks,groups:S.groups}:null;
+const useData=id=>{const keep={id:S.id,sat:S.sat,voice:S.voice,show:S.show,d3:S.d3,group:S.group},guest=id&&!UID?{places:S.places,tracks:S.tracks,groups:S.groups,prof:S.prof}:null;
  UID=id;KEY=id?BASE+'.'+id:BASE;put('rumbo.uid',id);
- Object.assign(S,{places:[],tracks:[],groups:[],name:''},load(KEY,{}),keep);known=Object.assign({places:{},tracks:{},groups:{}},id?load('rumbo.sync.'+id,{}):{});remote={places:null,tracks:null,groups:null};
+ Object.assign(S,{places:[],tracks:[],groups:[],prof:[],name:''},load(KEY,{}),keep);known=Object.assign({places:{},tracks:{},groups:{},prof:{}},id?load('rumbo.sync.'+id,{}):{});remote={places:null,tracks:null,groups:null,prof:null};
  if(guest&&(guest.places.length||guest.tracks.length)){for(const k of Object.keys(KIND))S[k]=[...S[k],...guest[k].filter(x=>!S[k].some(y=>y.id===x.id))];S.tracks.sort(KIND.tracks.sort);
   if(put(KEY,S))put(BASE,{...load(BASE,{}),places:[],tracks:[]})}
  else put(KEY,S);
- clearTarget();if(!rec)setLine('track');drawPlaces();if(cur!=='map')tab('map')};
+ clearTarget();if(!rec)setLine('track');drawPlaces();faceBtn();if(cur!=='map')tab('map')};
 const onUser=u=>{unsub.forEach(f=>f());unsub=[];clearTimeout(syncT);
  if(u){user=u;if(UID!==u.uid)useData(u.uid);if(!S.name&&u.displayName){S.name=u.displayName;put(KEY,S)}closeLogin();listen();openRoom()}
  else{user=null;closeRoom();if(UID)useData('');if(!load('rumbo.guest',0))openLogin()}
@@ -629,7 +634,7 @@ const removeAccount=async()=>{const p=$('dp').value,b=$('dgo');if(!p||busy)retur
  catch(x){if($('dmsg'))$('dmsg').textContent=why(x);b.disabled=false;if(user&&!unsub.length)listen()}
  busy=false};
 const syncText=()=>syncErr==='permission-denied'?'La nube ha rechazado los datos.':syncErr?'Error al sincronizar. Se reintentará.':pending()?(navigator.onLine?'Sincronizando…':'Sin conexión. Se subirá después.'):'Todo guardado en tu cuenta.';
-const accUi=()=>{$('bacc').style.color=user?'var(--cyan)':'';if($('sst'))$('sst').textContent=syncText()};
+const accUi=()=>{$('bacc').style.color=user?'var(--cyan)':'';faceBtn();if($('sst'))$('sst').textContent=syncText()};
 const askGps=()=>toast('Activa el GPS para ver dónde estás','Activar',()=>$('bme').click());
 const helloGps=()=>{const q=navigator.permissions?.query({name:'geolocation'});q?q.then(p=>p.state==='granted'?startGps():askGps()).catch(askGps):askGps()};
 const loadJs=(src,integrity)=>new Promise((ok,no)=>{const e=document.createElement('script');Object.assign(e,{src,integrity,crossOrigin:'anonymous',onload:ok,onerror:()=>{e.remove();no({code:'auth/network-request-failed'})}});document.head.append(e)});
@@ -648,14 +653,15 @@ const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const FEEDS=['msgs','photos','routes'];
 const closeRoom=()=>{if(!room)return;room.off.forEach(f=>f());room=null;badge()};
 const openRoom=async()=>{const g=G;if(!g?.key||!user||!db||room?.g===g)return;closeRoom();
- const u=user.uid,o=room={g,u,off:[],feed:{msgs:[],photos:[],routes:[]},max:{msgs:100,photos:45,routes:45},ref:db.collection('groups').doc(g.gid),ready:false,err:''},FV=firebase.firestore.FieldValue;
+ const u=user.uid,o=room={g,u,off:[],feed:{msgs:[],photos:[],routes:[]},max:{msgs:100,photos:45,routes:45},ref:db.collection('groups').doc(g.gid),ready:false,err:'',members:[],pro:{},ask:{}},FV=firebase.firestore.FieldValue;
  try{
   try{await o.ref.update({members:FV.arrayUnion(u)})}
   catch(e){if(!['permission-denied','not-found'].includes(e.code))throw e;await o.ref.set({owner:u,members:[u],n:await sealJ(g.key,g.title||'Mi grupo'),at:stamp()})}
   const d=(await o.ref.get()).data();if(room!==o)return;o.owner=d.owner;try{o.name=String(await unsealJ(g.key,d.n)).slice(0,40)}catch{o.name='Grupo'}
   if(room!==o)return;o.ready=true;
   const have=S.groups.find(x=>x.id===g.gid);if(!have)S.groups.push({id:g.gid,code:g.code,name:o.name});else have.name=o.name;save();
-  FEEDS.forEach(k=>watchFeed(o,k));
+  FEEDS.forEach(k=>watchFeed(o,k));sharePro();
+  o.off.push(o.ref.onSnapshot(s=>{const m=s.data()?.members;if(room!==o||!Array.isArray(m))return;o.members=m.filter(x=>typeof x==='string');for(const x of o.members)if(!o.pro[x])getPro(o,x);drawMembers()},()=>{}));
  }catch(e){o.err=e.code||'error'}
  if(room===o&&cur==='group'){if(!$('gn')&&document.activeElement?.id!=='mt')tab('group')}};
 const watchFeed=(o,k)=>{const seen=new Map();let n=0,stop=()=>{};const start=()=>{stop();stop=o.ref.collection(k).orderBy('at','desc').limit(o.max[k]).onSnapshot(async q=>{const my=++n,first=!o['got'+k];
@@ -678,7 +684,7 @@ const drawRoom=()=>{badge();const e=$('gl');if(!e||cur!=='group')return;
  if(!room?.ready||room.err){e.innerHTML=`<p>${room?.err==='permission-denied'?'No se ha podido abrir la sala de este grupo.':room?.err?'No hay conexión con la sala.':'Abriendo la sala…'}</p>${room?.err?'<div class="acts"><button data-a="reroom">Reintentar</button></div>':''}`;return}
  if(gtab==='chat'){const c=$('chat'),end=!c||c.scrollHeight-c.scrollTop-c.clientHeight<80,top=c?.scrollTop,l=feedAll().slice(-150);
   if(!c)e.innerHTML='<div id="chat" aria-live="polite"></div>';
-  $('chat').innerHTML=l.length?l.map(x=>{const my=x.by===room.u;return`<div class="ms${my?' my':''}">${my?'':`<b>${nm(x)}</b>`}${x.k==='msgs'?esc(String(x.x).slice(0,1000)):x.k==='photos'?`<button data-a="photo" data-id="${esc(x.id)}" aria-label="Ver foto"><img src="${jpg(x.th)}" alt=""></button>`:`<button data-a="groute" data-id="${esc(x.id)}"><u>${esc(String(x.name).slice(0,60))}</u>\n${stats(x)}</button>`}<small>${clock(x.at)}</small></div>`}).join(''):'<p>Todavía no hay mensajes. Escribe el primero.</p>';
+  $('chat').innerHTML=l.length?l.map(x=>{const my=x.by===room.u;return`<div class="ms${my?' my':''}">${my?'':`<b class="hd">${face(room.pro[x.by]?.av,x.n)}${nm(x)}</b>`}${x.k==='msgs'?esc(String(x.x).slice(0,1000)):x.k==='photos'?`<button data-a="photo" data-id="${esc(x.id)}" aria-label="Ver foto"><img src="${jpg(x.th)}" alt=""></button>`:`<button data-a="groute" data-id="${esc(x.id)}"><u>${esc(String(x.name).slice(0,60))}</u>\n${stats(x)}</button>`}<small>${clock(x.at)}</small></div>`}).join(''):'<p>Todavía no hay mensajes. Escribe el primero.</p>';
   $('chat').scrollTop=end?1e6:top;
   put('rumbo.seen',{...load('rumbo.seen',{}),[room.g.gid]:Math.max(Date.now(),...l.map(x=>x.at))});badge()}
  if(gtab==='fotos')e.innerHTML='<div class="acts"><button class="go" data-a="addphoto">Subir fotos</button></div>'+(gal(room.feed.photos)||'<p>Aún no hay fotos. Las que subáis se quedan guardadas aquí para todo el grupo.</p>')+more('photos');
@@ -714,10 +720,35 @@ const upRoute=async b=>{const t=S.tracks.find(x=>x.id===edit);if(!t||!room?.read
  b.disabled=true;b.textContent='Subiendo…';try{await post('routes',{name:t.name,m:Math.round(t.m),s:Math.round((t.end-t.t)/1000),max:t.max,t:t.t},enc.encode(JSON.stringify(p)));if(!rec)setLine('track');toast('Ruta subida al grupo');gtab='rutas';tab('group')}catch{toast('No se ha podido subir la ruta');b.disabled=false;b.textContent='Subir'}};
 const okPts=p=>Array.isArray(p)&&p.length>1&&p.every(x=>Array.isArray(x)&&x.length>1&&x.every(Number.isFinite)&&Math.abs(x[0])<=180&&Math.abs(x[1])<=90);
 const openRoute=async id=>{const t=room?.feed.routes.find(x=>x.id===id);if(!t)return;gr={...t,pts:null};tab('groute');try{const p=JSON.parse(new TextDecoder().decode(await getBlob(room,id)));if(!okPts(p))throw 0;if(gr?.id!==id||cur!=='groute')return;gr.pts=p;const c=p.map(x=>x.slice(0,2));if(!rec)setLine('track',c);fit(c)}catch{toast('No se ha podido cargar el recorrido')}};
-const quitGroup=async()=>{const r=room,g=G;try{if(r?.ready)await r.ref.update({members:firebase.firestore.FieldValue.arrayRemove(r.u)})}catch{toast('No se ha podido salir. Prueba con conexión.');return}
+const quitGroup=async()=>{const r=room,g=G;try{if(r?.ready){try{await r.ref.collection('blobs').doc('p-'+r.u).delete()}catch{}}if(r?.ready)await r.ref.update({members:firebase.firestore.FieldValue.arrayRemove(r.u)})}catch{toast('No se ha podido salir. Prueba con conexión.');return}
  S.groups=S.groups.filter(x=>x.id!==g.gid);leaveGroup();tab('group')};
 const wipeGroups=async id=>{for(const g of S.groups){const ref=db.collection('groups').doc(g.id);try{for(const k of[...FEEDS,'blobs']){if(k==='blobs')continue;const q=await ref.collection(k).where('by','==',id).get();for(const d of q.docs){const b=db.batch();b.delete(d.ref);if(k!=='msgs')b.delete(ref.collection('blobs').doc(d.id));await b.commit()}}
+  try{const b=ref.collection('blobs').doc('p-'+id);if((await b.get()).exists)await b.delete()}catch(e){if(e.code!=='permission-denied')throw e}
   await ref.update({members:firebase.firestore.FieldValue.arrayRemove(id)})}catch(e){if(!['permission-denied','not-found'].includes(e.code))throw e}}};
+
+/* ---------- Perfil y coche. En cada grupo se guarda una copia cifrada para sus miembros ---------- */
+let pd=null,mb='';
+const pro=()=>S.prof[0]||{n:S.name,av:'',car:'',img:''};
+const proOut=()=>{const p=pro();return{n:p.n||S.name||'Alguien',av:p.av,car:p.car,img:p.img}},proSig=()=>sig(proOut());
+const face=(av,n,xl)=>`<i class="av${xl?' xl':''}">${jpg(av||'')?`<img src="${jpg(av)}" alt="">`:esc(String(n||'?')[0]?.toUpperCase()||'?')}</i>`;
+const faceBtn=()=>{const b=$('bacc'),av=user&&jpg(pro().av),k=av||'';if(b.dataset.k===k)return;b.dataset.k=k;b.innerHTML=av?face(av):ico('user')};
+const palFace=x=>{const av=jpg(room?.pro[x.u]?.av||''),i=x.el.querySelector('i'),k=av||x.n[0].toUpperCase();if(x.k===k)return;x.k=k;x.el.classList.toggle('ph',!!av);if(av)i.innerHTML=`<img src="${av}" alt="">`;else i.textContent=k};
+const getPro=async(o,u,want)=>{if(o.ask[u]&&Date.now()-o.ask[u]<20000)return;o.ask[u]=Date.now();
+ try{const d=await o.ref.collection('blobs').doc('p-'+u).get(),v=d.exists&&d.data();if(!v||v.by!==u||room!==o)return;
+  const p=await unsealJ(o.g.key,v.d);if(room!==o)return;const c={n:String(p.n||'Alguien').slice(0,24),av:jpg(String(p.av||'')),car:String(p.car||'').slice(0,40),img:jpg(String(p.img||''))};c.s=sig(c);o.pro[u]=c;
+  for(const x of Object.values(G?.pals||{}))palFace(x);drawMembers();if(gtab==='chat')drawRoom()}catch{delete o.ask[u]}};
+let proQ=Promise.resolve();
+const sharePro=()=>{proQ=proQ.then(async()=>{const o=room;if(!o?.ready||!user)return;const p=proOut(),ref=o.ref.collection('blobs').doc('p-'+o.u),d=await ref.get();
+  if(d.exists){let old='';try{old=sig(await unsealJ(o.g.key,d.data().d))}catch{}if(old!==sig(p))await ref.delete();else{o.ask[o.u]=0;return getPro(o,o.u)}}
+  await ref.set({by:o.u,at:stamp(),d:await sealJ(o.g.key,p)});o.ask[o.u]=0;await getPro(o,o.u)}).catch(()=>{})};
+const drawMembers=()=>{const e=$('mem');if(!e||!room?.ready)return;const l=room.members;e.innerHTML=`<label>En el grupo (${l.length})</label>`+l.map(u=>{const p=room.pro[u]||{n:'Miembro',car:''};return`<button class="row tap" data-a="member" data-id="${esc(u)}">${face(p.av,p.n)}<div>${esc(p.n)}${u===room.u?' (tú)':''}<small>${p.car?esc(p.car):'Sin coche puesto'}</small></div></button>`}).join('')};
+const square=async(f,w,hh,max)=>{const u=URL.createObjectURL(f),im=new Image();try{im.src=u;await im.decode();const W0=im.naturalWidth,H0=im.naturalHeight;let out='';
+  for(const q of[.8,.65,.5,.35]){const c=document.createElement('canvas');c.width=w;c.height=hh;const s=Math.max(w/W0,hh/H0),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,hh);x.drawImage(im,(w-W0*s)/2,(hh-H0*s)/2,W0*s,H0*s);out=c.toDataURL('image/jpeg',q);if(out.length<=max)break}return out}finally{URL.revokeObjectURL(u)}};
+const keepPd=()=>{if($('pn1')){pd.n=$('pn1').value;pd.car=$('pcar').value}};
+const pickPro=k=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.hidden=true;document.body.append(f);f.onchange=async()=>{const x=f.files[0];f.remove();if(!x||!pd)return;try{const im=k==='av'?await square(x,192,192,24000):await square(x,800,500,140000);if(!pd)return;keepPd();pd[k]=im;if(cur==='prof')tab('prof')}catch{toast('No se ha podido abrir esa foto')}};f.click()};
+const savePro=()=>{keepPd();const n=pd.n.trim();if(!n){toast('Escribe tu nombre');return}
+ const old=S.prof,on=S.name;S.prof=[{id:'me',n:n.slice(0,24),av:pd.av,car:pd.car.trim().slice(0,40),img:pd.img}];S.name=S.prof[0].n;if(!save()){S.prof=old;S.name=on;return}
+ pd=null;auth?.currentUser?.updateProfile?.({displayName:S.name})?.catch?.(()=>{});faceBtn();sharePro();tab('account');toast('Perfil guardado')};
 
 /* ---------- Walkie: voz en directo, cifrada (16 kHz, ADPCM de 4 bits) ---------- */
 const W={on:false,hi:0,who:{},rx:null,tx:null,free:false,q:Promise.resolve()};
@@ -774,6 +805,10 @@ setInterval(()=>{if(!W.on)return;const r=W.rx,now=Date.now();if(r&&W.ctx&&(r.end
 document.addEventListener('visibilitychange',()=>{if(!W.on)return;if(document.hidden)stopTalk();else W.ctx?.resume?.().catch?.(()=>{})});
 
 const GV={
+ prof:()=>{if(!user)return null;pd=pd||{...proOut()};return head('Editar perfil')+`<form id="prf"><div class="who">${face(pd.av,pd.n,1)}<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" data-a="pickav">${pd.av?'Cambiar foto':'Poner foto'}</button>${pd.av?' <button type="button" data-a="noav">Quitar</button>':''}</div></div>
+  <label for="pn1">Nombre</label><input id="pn1" required maxlength="24" value="${esc(pd.n)}" autocomplete="nickname"><label for="pcar">Mi coche</label><input id="pcar" maxlength="40" value="${esc(pd.car)}" placeholder="Marca y modelo" autocomplete="off">${jpg(pd.img)?`<img class="car" src="${jpg(pd.img)}" alt="Foto de tu coche">`:''}
+  <div class="acts"><button type="button" data-a="pickcar">${pd.img?'Cambiar foto del coche':'Poner foto del coche'}</button>${pd.img?'<button type="button" data-a="nocar">Quitar foto</button>':''}</div><p class="note">Lo ven los miembros de tus grupos. Si no quieres que se vea la matrícula, tápala antes de hacer la foto.</p><div class="acts"><button type="button" data-a="account">Cancelar</button><button class="go">Guardar</button></div></form>`},
+ member:()=>{const p=room?.pro[mb];if(!p)return null;const x=Object.entries(G.pals).find(([,q])=>q.u===mb);return head(esc(p.n))+`<div class="who">${face(p.av,p.n,1)}<div><b>${esc(p.car||'Sin coche puesto')}</b></div></div>${jpg(p.img)?`<img class="car" src="${jpg(p.img)}" alt="Coche de ${esc(p.n)}">`:''}<div class="acts">${x?`<button class="go" data-a="pal" data-id="${esc(x[0])}">Ver en el mapa</button>`:''}<button data-a="gt" data-id="gente">Volver</button></div>`},
  group:()=>{const once='<div class="acts"><button data-a="once">Enviar mi ubicación ahora</button></div>';
   if(!G)return head('Grupo')+S.groups.map(g=>`<div class="row"><div>${esc(g.name)}<small>Mi grupo</small></div><button class="go" data-a="opengroup" data-id="${esc(g.id)}">Abrir</button></div>`).join('')+`<p>Crea un grupo y pasa el enlace a tus amigos. Tendréis mapa en común, walkie, chat, fotos y rutas.</p><label for="gn">Tu nombre</label><input id="gn" maxlength="24" value="${esc(S.name)}" autocomplete="nickname"><label for="gm">Nombre del grupo</label><input id="gm" maxlength="40" placeholder="Los de la ruta" autocomplete="off"><div class="acts"><button class="go" data-a="mk">Crear grupo</button></div><label for="gc">¿Tienes un código?</label><input id="gc" autocapitalize="none" autocomplete="off" placeholder="xxxxx-xxxxx-xxxxx-xxxxx"><div class="acts"><button data-a="join">Unirme</button></div>`+once;
   const top=head(esc(room?.name||'Grupo'))+`<div class="gt">${[['gente','Gente'],['chat','Chat'],['fotos','Fotos'],['rutas','Rutas']].map(([k,t])=>`<button data-a="gt" data-id="${k}" aria-pressed="${gtab===k}">${t}</button>`).join('')}</div>`;
@@ -781,11 +816,12 @@ const GV={
   return top+`<label style="margin-top:0">Walkie</label><p id="wst">${esc(walkText())}</p><div class="acts">${W.on?`<button class="go" data-a="talk">Hablar</button><button data-a="free" aria-pressed="${W.free}">Manos libres: ${W.free?'sí':'no'}</button><button class="bad" data-a="walkoff">Apagar</button>`:'<button class="go" data-a="walkon">Encender walkie</button>'}</div>`
   +(share?`<label>Mi ubicación</label><p style="color:var(--grn)">Compartiendo${share.until<Infinity?' hasta las '+new Date(share.until).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):' hasta que lo pares'}.</p><div class="acts"><button class="bad" data-a="unshare">Dejar de compartir</button></div>`
   :`<label>Compartir mi ubicación durante</label><div class="acts" style="margin-top:4px"><button data-a="sh" data-m="15">15 min</button><button data-a="sh" data-m="60">1 hora</button><button data-a="sh" data-m="0">Hasta parar</button></div>`)
-  +`<div id="pals"></div><label>Invitar</label>${S.name?'':'<label for="gn">Tu nombre</label><input id="gn" maxlength="24">'}<div class="code">${esc(G.code)}</div><p class="note">Quien tenga este código entra y ve todo lo del grupo.</p><div class="acts"><button class="go" data-a="invite">Pasar el enlace</button>${G.fail?'<button data-a="retry">Reintentar</button>':''}</div><p class="note"><span id="gst"></span>. El walkie y la ubicación funcionan con la app abierta y la pantalla encendida.</p><div class="acts"><button data-a="closeg">Cambiar de grupo</button><button data-a="leave" data-t="Salir del grupo">Salir del grupo</button></div>`},
+  +`<div id="pals"></div><div id="mem"></div><label>Invitar</label>${S.name?'':'<label for="gn">Tu nombre</label><input id="gn" maxlength="24">'}<div class="code">${esc(G.code)}</div><p class="note">Quien tenga este código entra y ve todo lo del grupo.</p><div class="acts"><button class="go" data-a="invite">Pasar el enlace</button>${G.fail?'<button data-a="retry">Reintentar</button>':''}</div><p class="note"><span id="gst"></span>. El walkie y la ubicación funcionan con la app abierta y la pantalla encendida.</p><div class="acts"><button data-a="closeg">Cambiar de grupo</button><button data-a="leave" data-t="Salir del grupo">Salir del grupo</button></div>`},
  upr:()=>{const t=S.tracks.find(x=>x.id===edit);if(!t)return null;return head('Subir al grupo')+`<p><b style="color:var(--ink)">${esc(t.name)}</b><br>${stats({m:t.m,s:(t.end-t.t)/1000,max:t.max})}</p><label class="chk"><input type="checkbox" id="hide">Ocultar 300 m del principio y del final, por si es tu casa</label><p class="note">El grupo verá el recorrido, las horas y la velocidad.</p><div class="acts"><button data-a="gt" data-id="rutas">Cancelar</button><button class="go" data-a="doup">Subir</button></div>`},
  groute:()=>{if(!gr||!room)return null;const t=gr,l=room.feed.photos.filter(p=>p.r===t.id),s=Math.max(1,num(t.s));
   return head(esc(String(t.name).slice(0,60)))+`<p>${nm(t)} · ${clock(num(t.t)||t.at)}</p><div class="big"><div><b>${km(num(t.m))}</b><span>distancia</span></div><div><b>${dur(s)}</b><span>tiempo</span></div><div><b>${Math.round(num(t.m)/s*3.6)}</b><span>km/h de media</span></div></div><p>Velocidad máxima: ${Math.round(num(t.max))} km/h</p>${gal(l)}<div class="acts"><button class="go" data-a="rphoto">Añadir fotos</button><button data-a="ggpx">Exportar GPX</button>${mineOr(t)?'<button class="bad" data-a="delroute">Borrar</button>':''}<button data-a="gt" data-id="rutas">Volver</button></div>`}};
 const GA={
+ prof:()=>{if(!user){toast('Necesitas conexión');return}pd=null;tab('prof')},pickav:()=>pickPro('av'),pickcar:()=>pickPro('img'),noav:()=>{keepPd();pd.av='';tab('prof')},nocar:()=>{keepPd();pd.img='';tab('prof')},member:u=>{if(room?.pro[u]){mb=u;tab('member')}},
  gt:k=>{gtab=k;if(!rec)setLine('track');tab('group')},enter:()=>openLogin(),reroom:()=>{closeRoom();openRoom();drawRoom()},
  more:k=>room['more'+k](),photo:showPhoto,addphoto:()=>addPhotos(),rphoto:()=>addPhotos(gr.id),
  pickroute:()=>{if(!S.tracks.length)toast('Primero graba una ruta en «Rutas»');else{tab('rec');toast('Elige una ruta con «Ver» y pulsa «Subir al grupo»')}},
@@ -799,7 +835,7 @@ const GA={
 const head=t=>`<button id="shut" data-a="shut" aria-label="Cerrar">${ico('x')}</button><h2>${t}</h2>`;
 const navSheet=()=>{$('sheet').hidden=false;$('sheet').innerHTML=`<div class="row" style="border:0;padding:0"><div><b>${esc(nav.to.name)}</b><small>${esc(nav.info||'')}</small></div><button class="bad" data-a="stopnav">Terminar</button></div>`};
 const V={
- account:()=>head(esc(S.name||'Mi cuenta'))+`<p>${esc(user?.email||'Sin conexión con tu cuenta')}</p><p id="sst">${esc(syncText())}</p><p>${S.places.length} sitios · ${S.tracks.length} rutas</p><div class="acts"><button data-a="logout">Salir de la cuenta</button><button class="bad" data-a="askdel">Borrar cuenta</button></div>`,
+ account:()=>head(esc(S.name||'Mi cuenta'))+`<div class="who">${face(pro().av,S.name,1)}<div><b>${esc(pro().car||'Pon tu coche')}</b><small style="color:var(--dim)">${esc(user?.email||'Sin conexión con tu cuenta')}</small></div></div>${jpg(pro().img)?`<img class="car" src="${jpg(pro().img)}" alt="Tu coche">`:''}<div class="acts"><button class="go" data-a="prof">Editar perfil y coche</button></div><p id="sst">${esc(syncText())}</p><p>${S.places.length} sitios · ${S.tracks.length} rutas</p><div class="acts"><button data-a="logout">Salir de la cuenta</button><button class="bad" data-a="askdel">Borrar cuenta</button></div>`,
  delacc:()=>head('Borrar mi cuenta')+`<p>Se borrarán tu cuenta y todos tus sitios y rutas, y lo que hayas subido a tus grupos. No se puede deshacer.</p><label for="dp">Escribe tu contraseña</label><input id="dp" type="password" autocomplete="current-password"><p id="dmsg" role="status"></p><div class="acts"><button data-a="account">Cancelar</button><button class="bad" id="dgo" data-a="delacc">Borrar para siempre</button></div>`,
  legend:()=>{const b=(k,ic,t)=>`<button data-a="layer" data-id="${k}" aria-pressed="${shown(k)}">${ic}${t}</button>`;
   return head('Leyenda')+`<p>Toca una capa para mostrarla u ocultarla. Los iconos aparecen al acercar el mapa.</p><div class="lg">${Object.entries(POI).map(([k,c])=>b(k,`<span class="pin" style="--c:${c[2]}">${ico(c[1])}</span>`,c[0])).join('')}${b('lim','<span class="pin" style="--c:#fff;border:4px solid #d3122a;color:#0a0a0a;font-weight:700;font-size:13px;box-shadow:none">50</span>','Límite de velocidad')}${b('ped','<span class="dash" style="--c:#ff4a5e"></span>','Zona peatonal')}${b('zone','<span class="dash" style="--c:#e8f2ff;border-radius:50%"></span>','Radio de 5 km')}</div>
@@ -818,9 +854,9 @@ const V={
   return head(edit?'Editar sitio':'Guardar sitio')+`<form id="pf"><label for="pn">Nombre</label><input id="pn" required maxlength="60" value="${esc(p.name)}"><label for="pc">Tipo</label><select id="pc">${Object.entries(CAT).map(([k,c])=>`<option value="${k}"${k===p.cat?' selected':''}>${c[0]}</option>`).join('')}</select><div class="acts"><button class="go">Guardar</button>${edit?'<button type="button" class="bad" data-a="delplace">Borrar</button>':''}</div></form>`},
  ...GV
 };
-const tab=t=>{cur=t;const s=$('sheet');document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===({dest:'map',track:'rec',edit:'places',groute:'group',upr:'group'}[t]||t))));
+const tab=t=>{cur=t;const s=$('sheet');document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===({dest:'map',track:'rec',edit:'places',groute:'group',upr:'group',member:'group'}[t]||t))));
  if(t==='map'){if(nav)navSheet();else s.hidden=true;return}
- const h=V[t]();if(!h){cur='map';s.hidden=true;return}s.innerHTML=h;s.hidden=false;s.scrollTop=0;if(t==='group'){refreshGroup();drawRoom()}};
+ const h=V[t]();if(!h){cur='map';s.hidden=true;return}s.innerHTML=h;s.hidden=false;s.scrollTop=0;if(t==='group'){refreshGroup();drawRoom();drawMembers()}};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;if(!nav&&target)clearTarget();if(!rec)setLine('track');tab(t===cur?'map':t)};
 const takeName=()=>{const i=$('gn');if(i){const n=i.value.trim();if(!n){toast('Escribe tu nombre primero');i.focus();return false}S.name=n;save()}return true};
 const base=()=>location.origin+location.pathname;
@@ -852,7 +888,7 @@ const A={
 };
 $('sheet').onclick=e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.id,b)};
 $('sheet').onchange=e=>{if(e.target.id==='tn'){const t=S.tracks.find(x=>x.id===edit);t.name=e.target.value.trim()||t.name;save()}};
-$('sheet').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='mf'){sendMsg();return}const name=$('pn').value.trim(),cat=$('pc').value;if(!name)return;
+$('sheet').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='mf'){sendMsg();return}if(e.target.id==='prf'){savePro();return}const name=$('pn').value.trim(),cat=$('pc').value;if(!name)return;
  const p=S.places.find(x=>x.id===edit);if(p)Object.assign(p,{name,cat});else S.places.push({id:uid(),name,cat,at:target.at});
  if(save()){drawPlaces();clearTarget();tab('places');toast('Sitio guardado')}});
 
