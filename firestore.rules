@@ -1,8 +1,51 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function me() { return request.auth.uid; }
+    function signed() { return request.auth != null; }
+
+    // Datos de cada persona: solo ella
     match /users/{uid}/{doc=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signed() && me() == uid;
+    }
+
+    // Grupos: el identificador sale del codigo secreto y no se pueden listar
+    match /groups/{gid} {
+      function group() { return get(/databases/$(database)/documents/groups/$(gid)).data; }
+      function member() { return signed() && me() in group().members; }
+      function mine() { return request.resource.data.by == me() && request.resource.data.at == request.time; }
+
+      allow get: if signed() && me() in resource.data.members;
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['owner', 'members', 'n', 'at'])
+        && request.resource.data.owner == me()
+        && request.resource.data.members == [me()]
+        && request.resource.data.n is string && request.resource.data.n.size() < 500;
+      allow update: if signed() && (
+        (resource.data.owner == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+          && request.resource.data.n is string && request.resource.data.n.size() < 500)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+          && request.resource.data.members.size() <= 50
+          && request.resource.data.members.toSet().difference(resource.data.members.toSet()).hasOnly([me()])
+          && resource.data.members.toSet().difference(request.resource.data.members.toSet()).hasOnly([me()])));
+      allow delete: if signed() && resource.data.owner == me();
+
+      match /{kind}/{id} {
+        allow read: if kind in ['msgs', 'photos', 'routes'] && member();
+        allow create: if kind in ['msgs', 'photos', 'routes'] && member() && mine()
+          && request.resource.data.keys().hasOnly(['by', 'at', 'd'])
+          && request.resource.data.d is string && request.resource.data.d.size() < 60000;
+        allow delete: if kind in ['msgs', 'photos', 'routes'] && member()
+          && (resource.data.by == me() || group().owner == me());
+      }
+      match /blobs/{id} {
+        allow get: if member();
+        allow create: if member() && mine()
+          && request.resource.data.keys().hasOnly(['by', 'at', 'd'])
+          && request.resource.data.d is string && request.resource.data.d.size() < 900000;
+        allow delete: if member() && (resource.data.by == me() || group().owner == me());
+      }
     }
   }
 }
