@@ -76,10 +76,12 @@ label{display:block;margin:10px 0 4px;font-weight:600}
 .maplibregl-ctrl-bottom-left{bottom:calc(66px + var(--sb))}
 .maplibregl-ctrl-attrib{font-size:11px;background:#070b14d8!important;color:#c3d2e8!important}.maplibregl-ctrl-attrib a{color:#c3d2e8!important}
 .maplibregl-ctrl-attrib-button{filter:invert(1)}
-#brand{position:fixed;z-index:1;top:calc(78px + var(--st));left:16px;pointer-events:none;font-style:italic;font-weight:700;line-height:.95;text-shadow:0 2px 10px #000,0 0 3px #000}
-#brand b{display:block;font-size:46px;color:var(--cyan);text-shadow:0 2px 10px #000,0 0 18px #27dff588}
-#brand span{display:block;margin-top:6px;padding-top:4px;border-top:3px solid var(--cyan);font-size:15px;font-weight:600}
-#sheet:not([hidden])~#brand,body.nav #brand,#top:has(#res:not([hidden]))~#brand{display:none}
+#top{pointer-events:none}#top>*{pointer-events:auto}
+#top>#brand{pointer-events:none;width:fit-content;max-width:calc(100% - 64px);margin:10px 0 0 6px;font-style:italic;font-weight:700;line-height:1}
+#city{display:block;font-size:var(--fs,46px);text-transform:uppercase;color:var(--cyan);text-shadow:0 2px 10px #000,0 0 4px #000,0 0 18px #27dff588;overflow-wrap:break-word}
+#zone{display:block;margin-top:5px;padding-top:4px;border-top:3px solid var(--cyan);font-size:17px;font-weight:600;text-shadow:0 1px 6px #000,0 0 3px #000}
+body.nav #city{font-size:26px}body.nav #zone{font-size:15px;border-width:2px}
+#res:not([hidden])~#brand{display:none}
 #north i{display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;line-height:1}
 #north i::before{content:'';border:6px solid transparent;border-top:0;border-bottom:15px solid var(--red);margin-bottom:1px}
 .lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
@@ -105,6 +107,7 @@ body.nav #toast{top:calc(130px + var(--st))}
   </form>
   <div id="res" class="card" hidden></div>
   <div id="turn" class="card" hidden aria-live="polite"><span id="tico"></span><div><div id="tdist"></div><div id="ttxt"></div></div></div>
+  <div id="brand" hidden><b id="city"></b><span id="zone"></span></div>
 </div>
 
 <div id="speed" hidden><b id="kmh">0</b><span>km/h</span></div>
@@ -119,7 +122,6 @@ body.nav #toast{top:calc(130px + var(--st))}
 </div>
 
 <section id="sheet" class="card" hidden></section>
-<div id="brand"><b>AVILÉS</b><span>Asturias, España</span></div>
 <div id="toast" class="card" role="status" hidden></div>
 
 <nav id="tabs">
@@ -261,7 +263,7 @@ try{
 /* las fuentes solo existen cuando el estilo está listo */
 const setLine=(id,c)=>{if(!map)return;const f=()=>map.getSource(id)?.setData(line(c));map.getSource(id)?f():map.once('load',f)};
 const pin=(at,html,cl,color)=>{const e=document.createElement('div');e.className=cl;if(color)e.style.setProperty('--c',color);e.innerHTML=html;return{el:e,m:map&&new maplibregl.Marker({element:e}).setLngLat(at).addTo(map)}};
-const fit=c=>{if(!map||c.length<2)return;const b=c.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(c[0],c[0]));follow=false;paintButtons();map.fitBounds(b,{padding:{top:100,bottom:Math.min(330,innerHeight*.45),left:40,right:70},pitch:0,bearing:0,maxZoom:16})};
+const fit=c=>{if(!map||c.length<2)return;const b=c.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(c[0],c[0]));follow=false;paintButtons();map.fitBounds(b,{padding:{top:190,bottom:Math.min(330,innerHeight*.45),left:40,right:70},pitch:0,bearing:0,maxZoom:16})};
 
 /* radares fijos de OpenStreetMap alrededor del mapa */
 let radAt=null,radBusy=false,radTry=0;
@@ -271,6 +273,15 @@ const getRadars=async()=>{if(!map||!shown('radar')||map.getZoom()<10||radBusy)re
  if(Date.now()-radTry<60000)return;radTry=Date.now();radBusy=true;
  for(const u of API.radars){try{const r=await fetch(u+'?data='+encodeURIComponent(`[out:json][timeout:20];node(around:20000,${c[1].toFixed(2)},${c[0].toFixed(2)})[highway=speed_camera];out;`));if(!r.ok)continue;const l=(await r.json()).elements.map(e=>[e.lon,e.lat]);radAt=c;put('rumbo.radar',{t:Date.now(),c,l});drawRadars(l);break}catch{}}
  radBusy=false};
+/* nombre del sitio donde estás: se consulta al moverte 400 m, como mucho cada 20 s */
+let hereAt=null,hereT=0;
+const whereAmI=async p=>{const now=Date.now();if((p.acc||0)>500||now-hereT<20000||(hereAt&&dist(hereAt,p.at)<400))return;hereT=now;
+ try{const u=new URLSearchParams({format:'jsonv2',lat:p.at[1].toFixed(4),lon:p.at[0].toFixed(4),zoom:16,'accept-language':'es'}),q=await fetch(API.search.replace(/search$/,'reverse')+'?'+u);if(!q.ok)return;
+  const a=(await q.json()).address;if(!a)return;hereAt=p.at;
+  const big=a.city||a.town||a.village||a.municipality||a.hamlet||a.county||a.state;if(!big)return;
+  const sub=[a.neighbourhood,a.quarter,a.suburb,a.hamlet,a.village].find(x=>x&&x!==big),reg=a.state||a.province;
+  $('city').textContent=big;$('city').style.setProperty('--fs',big.length>18?'28px':big.length>11?'34px':'46px');
+  $('zone').textContent=[sub,reg!==big&&reg].filter(Boolean).join(' · ')||a.country||'';$('brand').hidden=false}catch{}};
 /* círculo de 5 km a tu alrededor */
 let zoneAt=null;
 const drawZone=at=>{if(!map||(zoneAt&&dist(zoneAt,at)<100))return;zoneAt=at;setLine('zone',Array.from({length:73},(_,i)=>{const a=i*5*R,d=5000/6371008/R;return[at[0]+d*Math.sin(a)/Math.cos(at[1]*R),at[1]+d*Math.cos(a)]}))};
@@ -297,7 +308,7 @@ const onPos=p=>{
  if(map){if(!meM)meM=new maplibregl.Marker({element:pin0(),rotationAlignment:'map'}).setLngLat(p.at).addTo(map);
   meM.setLngLat(p.at).setRotation(p.h||0);meM.getElement().classList.toggle('dir',p.h!=null)}
  $('speed').hidden=false;$('kmh').textContent=Math.round(p.v*3.6);
- if(!p.sim){record(p);drawZone(p.at)}
+ if(!p.sim){record(p);drawZone(p.at);whereAmI(p)}
  if(nav)progress(p);
  if(follow&&map){if(nav)map.easeTo({center:p.at,bearing:p.h||0,pitch:55,zoom:16.500,duration:900,padding:{top:200,bottom:0,left:0,right:0}});
   else map.easeTo({center:p.at,duration:first?0:700,...(first?{zoom:S.d3?16:15,pitch:tilt()}:{})})}
