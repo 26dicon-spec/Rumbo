@@ -112,6 +112,7 @@ body.nav #toast{top:calc(130px + var(--st))}
 <div id="side">
   <button id="north" aria-label="Orientar al norte"><i>N</i></button>
   <button id="bleg" aria-label="Leyenda y capas" data-i="list"></button>
+  <button id="b3d" aria-label="Edificios en 3D"><b>3D</b></button>
   <button id="bsat" aria-label="Foto aérea" data-i="layers"></button>
   <button id="bvoz" aria-label="Voz" data-i="voice"></button>
   <button id="bme" aria-label="Centrar en mi ubicación" data-i="target"></button>
@@ -178,7 +179,7 @@ const toast=(msg,label,fn)=>{const t=$('toast');t.textContent=msg;t.hidden=false
 /* ---------- Datos guardados en este dispositivo ---------- */
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast('No queda espacio para guardar. Exporta y borra rutas antiguas.');return false}};
-const S=Object.assign({places:[],tracks:[],name:'',id:uid(),sat:true,voice:true,group:'',show:{}},load('rumbo.v1',{}));
+const S=Object.assign({places:[],tracks:[],name:'',id:uid(),sat:true,voice:true,group:'',show:{},d3:true},load('rumbo.v1',{}));
 const save=()=>put('rumbo.v1',S);
 let rec=load('rumbo.rec',null);
 save();
@@ -203,13 +204,14 @@ const style={version:8,glyphs:API.glyphs,sources:{
   sat:{type:'raster',tiles:[API.sat],tileSize:256,maxzoom:19,attribution:'Ortofoto PNOA CC-BY 4.0 scne.es'},
   zone:{type:'geojson',data:line()},radar:{type:'geojson',data:line()},
   route:{type:'geojson',data:line()},track:{type:'geojson',data:line()}},
+ light:{anchor:'viewport',color:'#d5e6ff',intensity:.45,position:[1.300,210,35]},
  layers:[
   {id:'bg',type:'background',paint:{'background-color':'#0a1019'}},
   {id:'green',type:'fill',source:'v','source-layer':'landcover',filter:cls('wood','grass'),paint:{'fill-color':'#0d1f1a','fill-opacity':.8}},
   {id:'water',type:'fill',source:'v','source-layer':'water',paint:{'fill-color':'#061b30'}},
   {id:'sat',type:'raster',source:'sat',layout:{visibility:S.sat?'visible':'none'},paint:{'raster-brightness-max':.55,'raster-saturation':.05,'raster-contrast':.22}},
   {id:'tint',type:'background',paint:{'background-color':'#04121f','background-opacity':.22}},
-  {id:'build',type:'fill',source:'v','source-layer':'building',minzoom:14,paint:{'fill-color':'#223653','fill-opacity':.45}},
+  {id:'build',type:'fill',source:'v','source-layer':'building',minzoom:14,layout:{visibility:S.d3?'none':'visible'},paint:{'fill-color':'#223653','fill-opacity':.45}},
   {id:'river',type:'line',source:'v','source-layer':'waterway',minzoom:10,paint:{'line-color':'#1b5f8f','line-width':1.200}},
   {id:'minor',type:'line',source:'v','source-layer':'transportation',minzoom:12,filter:cls('minor','service'),layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#8fa3c4','line-opacity':.7,'line-width':w(.3,1,9)}},
   {id:'ped-g',type:'line',source:'v','source-layer':'transportation',minzoom:12,filter:ped,layout:{...vis('ped'),'line-cap':'round'},paint:{'line-color':'#ff1f3d','line-width':w(4,14,50),'line-blur':w(4,12,40),'line-opacity':.35}},
@@ -220,6 +222,11 @@ const style={version:8,glyphs:API.glyphs,sources:{
   ...road('main',cls('motorway','trunk'),'#ffd42e',[1.800,5,19],5),
   {id:'main-c',type:'line',source:'v','source-layer':'transportation',minzoom:10,filter:cls('motorway','trunk'),paint:{'line-color':'#3a2c00','line-width':w(.3,1.200,3)}},
   {id:'zone-l',type:'line',source:'zone',layout:vis('zone'),paint:{'line-color':'#e8f2ff','line-width':1.600,'line-dasharray':[4,3],'line-opacity':.8}},
+  {id:'build3',type:'fill-extrusion',source:'v','source-layer':'building',minzoom:14,filter:['!=',['get','hide_3d'],true],layout:{visibility:S.d3?'visible':'none'},paint:{
+   'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],5],0,'#2b4468',12,'#3a5f94',30,'#4d86c9',70,'#7fd4ff'],
+   'fill-extrusion-height':['interpolate',['linear'],['zoom'],14,0,15,['coalesce',['get','render_height'],5]],
+   'fill-extrusion-base':['interpolate',['linear'],['zoom'],14,0,15,['coalesce',['get','render_min_height'],0]],
+   'fill-extrusion-opacity':.88,'fill-extrusion-vertical-gradient':true}},
   {id:'track-l',type:'line',source:'track',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff4a5e','line-width':5}},
   {id:'route-b',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':w(6,9,18)}},
   {id:'route-l',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1677ff','line-width':w(4,6,13)}},
@@ -270,7 +277,7 @@ const drawZone=at=>{if(!map||(zoneAt&&dist(zoneAt,at)<100))return;zoneAt=at;setL
 
 /* ---------- GPS ---------- */
 let me=null,meM=null,follow=true,watch=null,wake=null;
-const paintButtons=()=>{$('bme').classList.toggle('on',follow&&!!me);$('bsat').classList.toggle('on',S.sat);$('bvoz').classList.toggle('on',S.voice);$('bvoz').innerHTML=ico(S.voice?'voice':'mute')};
+const paintButtons=()=>{$('bme').classList.toggle('on',follow&&!!me);$('bsat').classList.toggle('on',S.sat);$('b3d').classList.toggle('on',S.d3);$('bvoz').classList.toggle('on',S.voice);$('bvoz').innerHTML=ico(S.voice?'voice':'mute')};
 const gpsErr=e=>toast(e.code===1?'Ubicación bloqueada. Permítela en los ajustes del navegador.':'Buscando señal GPS…');
 const startGps=()=>{
  if(watch!==null)return true;
@@ -279,6 +286,7 @@ const startGps=()=>{
  return true};
 const keepAwake=async()=>{const need=nav||rec||share;try{if(need&&!wake&&document.visibilityState==='visible'){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}else if(!need&&wake){const l=wake;wake=null;l.release()}}catch{wake=null}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake();else saveRec()});
+const tilt=()=>S.d3?58:0;
 let first=true;
 const onPos=p=>{
  const old=me;
@@ -292,11 +300,13 @@ const onPos=p=>{
  if(!p.sim){record(p);drawZone(p.at)}
  if(nav)progress(p);
  if(follow&&map){if(nav)map.easeTo({center:p.at,bearing:p.h||0,pitch:55,zoom:16.500,duration:900,padding:{top:200,bottom:0,left:0,right:0}});
-  else map.easeTo({center:p.at,duration:first?0:700,...(first?{zoom:15}:{})})}
+  else map.easeTo({center:p.at,duration:first?0:700,...(first?{zoom:S.d3?16:15,pitch:tilt()}:{})})}
  first=false;paintButtons()};
 const pin0=()=>{const e=document.createElement('div');e.className='me';return e};
 $('bme').onclick=()=>{follow=true;if(startGps()&&!me)toast('Buscando señal GPS…');if(me&&map)map.easeTo({center:me.at,zoom:Math.max(15,map.getZoom())});paintButtons()};
-$('north').onclick=()=>map?.easeTo({bearing:0,pitch:0});
+$('north').onclick=()=>map?.easeTo({bearing:0,pitch:tilt()});
+$('b3d').onclick=()=>{S.d3=!S.d3;save();if(map){if(map.getLayer('build3')){map.setLayoutProperty('build3','visibility',S.d3?'visible':'none');map.setLayoutProperty('build','visibility',S.d3?'none':'visible')}
+ if(!nav)map.easeTo({pitch:tilt(),...(S.d3&&map.getZoom()<15.500?{zoom:16}:{}),duration:900})}paintButtons()};
 $('bleg').onclick=()=>tab(cur==='legend'?'map':'legend');
 $('bsat').onclick=()=>{S.sat=!S.sat;save();if(map?.getLayer('sat'))map.setLayoutProperty('sat','visibility',S.sat?'visible':'none');paintButtons()};
 $('bvoz').onclick=()=>{S.voice=!S.voice;save();if(!S.voice)speechSynthesis?.cancel();else say('Voz activada');paintButtons()};
@@ -363,7 +373,7 @@ const progress=p=>{const n=nav;if(!n||!p)return;const last=n.c.length-1;
   if(d<close&&st.said<2){st.said=2;say(sp||tx)}else if(d<far&&d>close*1.500&&st.said<1){st.said=1;say(`En ${Math.round(d/50)*50||50} metros, ${(sp||tx).toLowerCase()}`)}}
  if(cur==='map')navSheet()};
 const reroute=async(n,p)=>{if(n.sim)return;toast('Recalculando…');try{const r=await getRoute(p.at,n.to.at);if(nav!==n)return;Object.assign(n,r,{seg:0,off:0});setLine('route',r.c)}catch{}};
-const stopNav=()=>{if(nav?.sim){clearInterval(nav.sim);me=null;meM?.remove();meM=null;$('speed').hidden=true}nav=null;document.body.classList.remove('nav');clearTarget();$('sf').hidden=false;$('turn').hidden=true;map?.easeTo({pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}});tab('map');keepAwake()};
+const stopNav=()=>{if(nav?.sim){clearInterval(nav.sim);me=null;meM?.remove();meM=null;$('speed').hidden=true}nav=null;document.body.classList.remove('nav');clearTarget();$('sf').hidden=false;$('turn').hidden=true;map?.easeTo({pitch:tilt(),bearing:0,padding:{top:0,bottom:0,left:0,right:0}});tab('map');keepAwake()};
 
 /* ---------- Registro de rutas ---------- */
 let recSave=0;
