@@ -115,7 +115,7 @@ body.nav #toast{top:calc(130px + var(--st))}
 #ptt svg{width:32px;height:32px}#ptt.tx{background:var(--red);border-color:#fff;color:#fff}#ptt.rx{background:#0d3a25;border-color:var(--grn);color:var(--grn)}
 body.nav #ptt{bottom:calc(166px + var(--sb))}body.walk #recbar{bottom:calc(188px + var(--sb));left:10px}
 #tabs button{position:relative}#badge{position:absolute;top:2px;left:calc(50% + 8px);min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:13px;font-weight:700;line-height:20px;padding:0 5px}
-.gt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.gt button{padding:6px 2px}.gt button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.gt{clear:both;display:grid;grid-template-columns:repeat(4,auto) auto;gap:5px;padding-top:8px;margin:0 0 10px}.gt button{padding:6px 2px;font-size:15px}.vt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.vt button{padding:8px 4px}.vt button[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:#03141a}.when{font-size:21px;font-weight:700;color:var(--cyan);margin:6px 0 0}textarea{width:100%;min-height:70px;font:inherit;color:inherit;border:1px solid var(--line);border-radius:12px;background:#08101f;padding:8px 12px;resize:vertical}input[type=datetime-local]{appearance:none;-webkit-appearance:none;display:block}.fs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.fs span{display:flex;align-items:center;gap:6px}.fs .av{width:30px;height:30px;font-size:13px}.gt button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
 #chat{height:36vh;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}#chat>:first-child{margin-top:auto}
 .ms{align-self:flex-start;max-width:82%;padding:8px 12px;border-radius:14px 14px 14px 4px;background:#172643;overflow-wrap:anywhere;white-space:pre-wrap}.ms.my{align-self:flex-end;background:#0d4454;border-radius:14px 14px 4px 14px}
 .ms b{display:block;font-size:14px;color:var(--cyan)}.ms small{display:block;font-size:12px;color:var(--dim);text-align:right}
@@ -215,7 +215,7 @@ const P={
  route:'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a4 4 0 0 0 0-7H9a4 4 0 0 1 0-7h7"/>',
  star:'<path d="m12 3 2.8 5.8 6.2.9-4.500 4.400 1.100 6.300L12 17.400 6.400 20.400l1.100-6.300L3 9.700l6.200-.9z"/>',
  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',send:'<path d="M4 12 20 4l-5 16-4-6zM11 14l9-10"/>',
- car:'<path d="M3 16v-4l2-5h14l2 5v4zM3 12h18M6 16v2M18 16v2"/>',people:'<circle cx="9" cy="8" r="3.500"/><path d="M2 20a7 7 0 0 1 14 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14a7 7 0 0 1 4 6"/>',
+ car:'<path d="M3 16v-4l2-5h14l2 5v4zM3 12h18M6 16v2M18 16v2"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v5M16 2v5"/>',people:'<circle cx="9" cy="8" r="3.500"/><path d="M2 20a7 7 0 0 1 14 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14a7 7 0 0 1 4 6"/>',
  x:'<path d="M5 5l14 14M19 5 5 19"/>',home:'<path d="m3 11 9-8 9 8M6 9v11h12V9"/>',
  wrench:'<path d="M15 6a4 4 0 0 0 5 5l-9 9a2.800 2.800 0 0 1-4-4l9-9"/>',fuel:'<path d="M5 21V4h9v17M3 21h13M5 10h9M14 8l4 3v6a1.500 1.500 0 0 0 3 0V9l-3-3"/>',
  food:'<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-3 8 0 10"/>',cam:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
@@ -651,9 +651,9 @@ const unseal=async(key,u)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES
 const sealJ=async(k,o)=>b64(await seal(k,enc.encode(JSON.stringify(o)))),unsealJ=async(k,s)=>JSON.parse(new TextDecoder().decode(await unseal(k,unb64(s))));
 const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
 const FEEDS=['msgs','photos','routes'];
-const closeRoom=()=>{if(!room)return;room.off.forEach(f=>f());room=null;badge()};
+const closeRoom=()=>{if(!room)return;room.off.forEach(f=>f());room=null;badge();drawMeets()};
 const openRoom=async()=>{const g=G;if(!g?.key||!user||!db||room?.g===g)return;closeRoom();
- const u=user.uid,o=room={g,u,off:[],feed:{msgs:[],photos:[],routes:[]},max:{msgs:100,photos:45,routes:45},ref:db.collection('groups').doc(g.gid),ready:false,err:'',members:[],pro:{},ask:{}},FV=firebase.firestore.FieldValue;
+ const u=user.uid,o=room={g,u,off:[],feed:{msgs:[],photos:[],routes:[]},max:{msgs:100,photos:45,routes:150},meets:[],votes:[],raw:new Set(),ref:db.collection('groups').doc(g.gid),ready:false,err:'',members:[],pro:{},ask:{}},FV=firebase.firestore.FieldValue;
  try{
   try{await o.ref.update({members:FV.arrayUnion(u)})}
   catch(e){if(!['permission-denied','not-found'].includes(e.code))throw e;await o.ref.set({owner:u,members:[u],n:await sealJ(g.key,g.title||'Mi grupo'),at:stamp()})}
@@ -666,27 +666,28 @@ const openRoom=async()=>{const g=G;if(!g?.key||!user||!db||room?.g===g)return;cl
  if(room===o&&cur==='group'){if(!$('gn')&&document.activeElement?.id!=='mt')tab('group')}};
 const watchFeed=(o,k)=>{const seen=new Map();let n=0,stop=()=>{};const start=()=>{stop();stop=o.ref.collection(k).orderBy('at','desc').limit(o.max[k]).onSnapshot(async q=>{const my=++n,first=!o['got'+k];
    const l=(await Promise.all(q.docs.map(async d=>{const v=d.data({serverTimestamps:'estimate'});let x=seen.get(d.id);if(!x){try{x=await unsealJ(o.g.key,v.d)}catch{return null}seen.set(d.id,x)}return{...x,id:d.id,by:v.by,at:v.at?.toMillis?.()||Date.now(),k}}))).filter(Boolean);
-   if(room!==o||my!==n)return;const old=new Set(o.feed[k].map(x=>x.id));o.feed[k]=l;o['got'+k]=true;
-   const nw=first?null:l.find(x=>!old.has(x.id)&&x.by!==o.u&&Date.now()-x.at<60000);
-   if(nw&&!(cur==='group'&&gtab==='chat')&&!nav)toast(`${nw.n}: ${k==='msgs'?String(nw.x).slice(0,60):k==='photos'?'ha subido una foto':'ha subido una ruta'}`);
-   drawRoom();if(k==='photos'&&cur==='groute')tab('groute')},e=>{o.err=e.code||'error';drawRoom()})};
+   if(room!==o||my!==n)return;const old=k==='routes'?o.raw:new Set(o.feed[k].map(x=>x.id));if(k==='routes')splitRoutes(o,l);else o.feed[k]=l;o['got'+k]=true;
+   const nw=first?null:l.find(x=>x.y!=='v'&&!old.has(x.id)&&x.by!==o.u&&Date.now()-x.at<60000);
+   if(nw&&!(cur==='group'&&gtab==='chat')&&!nav)toast(`${nw.n}: ${k==='msgs'?String(nw.x).slice(0,60):k==='photos'?'ha subido una foto':x3(nw)}`);
+   drawRoom();if(k==='photos'&&cur==='groute')tab('groute');if(k==='routes'){drawMeets();if(cur==='meet'){const y=$('sheet').scrollTop;tab('meet');$('sheet').scrollTop=y}}},e=>{o.err=e.code||'error';drawRoom()})};
  start();o['more'+k]=()=>{o.max[k]+=60;start()};o.off.push(()=>stop())};
-const feedAll=()=>room?FEEDS.flatMap(k=>room.feed[k]).sort((a,b)=>a.at-b.at):[];
+const feedAll=()=>room?[...FEEDS.flatMap(k=>room.feed[k]),...room.meets].sort((a,b)=>a.at-b.at):[];
 const badge=()=>{const b=$('badge');let n=0;if(room?.ready){const t=load('rumbo.seen',{})[room.g.gid]||0;n=feedAll().filter(x=>x.by!==room.u&&x.at>t).length}b.hidden=!n;b.textContent=n>99?'99':n};
 const clock=t=>{const d=new Date(t),h=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===new Date().toDateString()?h:d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' '+h};
 const jpg=s=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s)?s:'';
 const nm=x=>esc(String(x.n||'Alguien').slice(0,24)),num=v=>+v||0;
 const stats=t=>`${km(num(t.m))} · ${dur(num(t.s))} · media ${Math.round(num(t.m)/Math.max(1,num(t.s))*3.6)} km/h · máx. ${Math.round(num(t.max))}`;
 const gal=l=>l.length?`<div class="gal">${l.map(p=>`<button data-a="photo" data-id="${esc(p.id)}" aria-label="Foto de ${nm(p)}"><img src="${jpg(p.th)}" alt=""></button>`).join('')}</div>`:'';
-const more=k=>room.feed[k].length>=room.max[k]?`<div class="acts"><button data-a="more" data-id="${k}">Ver más antiguas</button></div>`:'';
+const more=k=>(k==='routes'?room.raw.size:room.feed[k].length)>=room.max[k]?`<div class="acts"><button data-a="more" data-id="${k}">Ver más antiguas</button></div>`:'';
 const drawRoom=()=>{badge();const e=$('gl');if(!e||cur!=='group')return;
  if(!user){e.innerHTML='<p>Entra en tu cuenta para usar el chat y guardar fotos y rutas en el grupo.</p><div class="acts"><button class="go" data-a="enter">Entrar o crear cuenta</button></div>';return}
  if(!room?.ready||room.err){e.innerHTML=`<p>${room?.err==='permission-denied'?'No se ha podido abrir la sala de este grupo.':room?.err?'No hay conexión con la sala.':'Abriendo la sala…'}</p>${room?.err?'<div class="acts"><button data-a="reroom">Reintentar</button></div>':''}`;return}
  if(gtab==='chat'){const c=$('chat'),end=!c||c.scrollHeight-c.scrollTop-c.clientHeight<80,top=c?.scrollTop,l=feedAll().slice(-150);
   if(!c)e.innerHTML='<div id="chat" aria-live="polite"></div>';
-  $('chat').innerHTML=l.length?l.map(x=>{const my=x.by===room.u;return`<div class="ms${my?' my':''}">${my?'':`<b class="hd">${face(room.pro[x.by]?.av,x.n)}${nm(x)}</b>`}${x.k==='msgs'?esc(String(x.x).slice(0,1000)):x.k==='photos'?`<button data-a="photo" data-id="${esc(x.id)}" aria-label="Ver foto"><img src="${jpg(x.th)}" alt=""></button>`:`<button data-a="groute" data-id="${esc(x.id)}"><u>${esc(String(x.name).slice(0,60))}</u>\n${stats(x)}</button>`}<small>${clock(x.at)}</small></div>`}).join(''):'<p>Todavía no hay mensajes. Escribe el primero.</p>';
+  $('chat').innerHTML=l.length?l.map(x=>{const my=x.by===room.u;return`<div class="ms${my?' my':''}">${my?'':`<b class="hd">${face(room.pro[x.by]?.av,x.n)}${nm(x)}</b>`}${x.k==='msgs'?esc(String(x.x).slice(0,1000)):x.y==='q'?`<button data-a="meet" data-id="${esc(x.m)}">Quedada: <u>${esc(x.name)}</u>\n${esc(whenTx(x.t))}\n${esc(x.place)}</button>`:x.k==='photos'?`<button data-a="photo" data-id="${esc(x.id)}" aria-label="Ver foto"><img src="${jpg(x.th)}" alt=""></button>`:`<button data-a="groute" data-id="${esc(x.id)}"><u>${esc(String(x.name).slice(0,60))}</u>\n${stats(x)}</button>`}<small>${clock(x.at)}</small></div>`}).join(''):'<p>Todavía no hay mensajes. Escribe el primero.</p>';
   $('chat').scrollTop=end?1e6:top;
   put('rumbo.seen',{...load('rumbo.seen',{}),[room.g.gid]:Math.max(Date.now(),...l.map(x=>x.at))});badge()}
+ if(gtab==='quedadas')e.innerHTML=meetList();
  if(gtab==='fotos')e.innerHTML='<div class="acts"><button class="go" data-a="addphoto">Subir fotos</button></div>'+(gal(room.feed.photos)||'<p>Aún no hay fotos. Las que subáis se quedan guardadas aquí para todo el grupo.</p>')+more('photos');
  if(gtab==='rutas')e.innerHTML='<div class="acts"><button class="go" data-a="pickroute">Subir una ruta mía</button></div>'+(room.feed.routes.map(t=>`<div class="row"><div>${esc(String(t.name).slice(0,60))}<small>${nm(t)} · ${clock(t.at)}</small><small>${stats(t)}</small></div><button data-a="groute" data-id="${esc(t.id)}">Ver</button></div>`).join('')||'<p>Aún no hay rutas en el grupo.</p>')+more('routes')};
 const post=async(k,o,blob)=>{const r=room;if(!r?.ready)throw Error('sala');const d=await sealJ(r.g.key,{...o,n:S.name||'Alguien'}),id=r.ref.collection(k).doc().id,b=db.batch();
@@ -722,9 +723,43 @@ const okPts=p=>Array.isArray(p)&&p.length>1&&p.every(x=>Array.isArray(x)&&x.leng
 const openRoute=async id=>{const t=room?.feed.routes.find(x=>x.id===id);if(!t)return;gr={...t,pts:null};tab('groute');try{const p=JSON.parse(new TextDecoder().decode(await getBlob(room,id)));if(!okPts(p))throw 0;if(gr?.id!==id||cur!=='groute')return;gr.pts=p;const c=p.map(x=>x.slice(0,2));if(!rec)setLine('track',c);fit(c)}catch{toast('No se ha podido cargar el recorrido')}};
 const quitGroup=async()=>{const r=room,g=G;try{if(r?.ready){try{await r.ref.collection('blobs').doc('p-'+r.u).delete()}catch{}}if(r?.ready)await r.ref.update({members:firebase.firestore.FieldValue.arrayRemove(r.u)})}catch{toast('No se ha podido salir. Prueba con conexión.');return}
  S.groups=S.groups.filter(x=>x.id!==g.gid);leaveGroup();tab('group')};
-const wipeGroups=async id=>{for(const g of S.groups){const ref=db.collection('groups').doc(g.id);try{for(const k of[...FEEDS,'blobs']){if(k==='blobs')continue;const q=await ref.collection(k).where('by','==',id).get();for(const d of q.docs){const b=db.batch();b.delete(d.ref);if(k!=='msgs')b.delete(ref.collection('blobs').doc(d.id));await b.commit()}}
+const wipeGroups=async id=>{for(const g of S.groups){const ref=db.collection('groups').doc(g.id);try{for(const k of[...FEEDS,'blobs']){if(k==='blobs')continue;const q=await ref.collection(k).where('by','==',id).get();for(const d of q.docs){const b=db.batch();b.delete(d.ref);const bl=ref.collection('blobs').doc(d.id);if(k!=='msgs'&&(await bl.get()).exists)b.delete(bl);await b.commit()}}
   try{const b=ref.collection('blobs').doc('p-'+id);if((await b.get()).exists)await b.delete()}catch(e){if(e.code!=='permission-denied')throw e}
   await ref.update({members:firebase.firestore.FieldValue.arrayRemove(id)})}catch(e){if(!['permission-denied','not-found'].includes(e.code))throw e}}};
+
+/* ---------- Quedadas: van junto a las rutas del grupo. y='q' es una quedada, y='v' una respuesta ---------- */
+let qd=null,mid='',mPins=[];
+const x3=x=>x.y==='q'?(x.ed?'ha cambiado la quedada ':'ha propuesto una quedada: ')+x.name:'ha subido una ruta';
+const splitRoutes=(o,l)=>{o.raw=new Set(l.map(x=>x.id));o.feed.routes=l.filter(x=>!x.y);o.votes=l.filter(x=>x.y==='v');
+ const m=new Map();for(const x of l){if(x.y!=='q'||typeof x.m!=='string'||x.m.split('.')[0]!==x.by||m.has(x.m)||!Number.isFinite(x.t)||!Array.isArray(x.p)||x.p.length!==2||!x.p.every(Number.isFinite)||Math.abs(x.p[0])>180||Math.abs(x.p[1])>90)continue;
+  x.name=String(x.name||'Quedada').slice(0,60);x.place=String(x.place||'Punto del mapa').slice(0,80);x.note=String(x.note||'').slice(0,400);m.set(x.m,x)}o.meets=[...m.values()]};
+const MLONG=4*3600000,meetOn=x=>x.t+MLONG>Date.now();
+const whenTx=t=>{const d=new Date(t),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()),k=Math.round((day(d)-day(n))/86400000),h=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+ return(k===0?'Hoy':k===1?'Mañana':k===-1?'Ayer':(s=>s[0].toUpperCase()+s.slice(1))(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})))+' a las '+h};
+const votesOf=m=>{const v={};for(const x of room?.votes||[])if(x.q===m&&['si','no','duda'].includes(x.a)&&!v[x.by])v[x.by]=x;return v};
+const faceOf=u=>{const p=room.pro[u]||{};return{av:p.av,n:p.n||'Miembro'}};
+const meetRow=x=>{const v=Object.values(votesOf(x.m)),y=v.filter(q=>q.a==='si').length,mine=votesOf(x.m)[room.u];return`<button class="row tap" data-a="meet" data-id="${esc(x.m)}"><div>${esc(x.name)}<small style="color:var(--cyan)">${esc(whenTx(x.t))}</small><small>${esc(x.place)} · ${y===1?'va 1':'van '+y}${meetOn(x)&&!mine?' · sin responder':''}</small></div></button>`};
+const meetList=()=>{const l=room.meets,a=l.filter(meetOn).sort((x,y)=>x.t-y.t),b=l.filter(x=>!meetOn(x)).sort((x,y)=>y.t-x.t).slice(0,10);
+ return'<div class="acts"><button class="go" data-a="qnew">Nueva quedada</button></div>'+(a.map(meetRow).join('')||'<p>No hay ninguna quedada pendiente.</p>')+(b.length?'<label>Pasadas</label>'+b.map(meetRow).join(''):'')+more('routes')};
+const drawMeets=()=>{mPins.forEach(m=>m?.remove());mPins=(room?.meets||[]).filter(meetOn).map(x=>{const{el,m}=pin(x.p,ico('cal'),'pin','#ff7a1a');el.title=x.name;el.onclick=e=>{e.stopPropagation();if(!nav)A.meet(x.m)};return m})};
+const localDt=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+const newQ=()=>{const d=new Date(Date.now()+86400000);d.setHours(10,0,0,0);return{m:'',name:'',t:localDt(d),p:null,place:'',note:''}};
+const keepQ=()=>{if(qd&&$('qn')){qd.name=$('qn').value;qd.t=$('qt').value;qd.note=$('qo').value}};
+const saveMeet=async()=>{keepQ();const r=room,q=qd,t=new Date(q.t).getTime();if(!r?.ready){toast('Abre el grupo primero');return}
+ if(!q.name.trim()){toast('Ponle un nombre a la quedada');return}if(!Number.isFinite(t)||t<Date.now()){toast('Elige una fecha y hora que no haya pasado');return}if(!q.p){toast('Falta el sitio');return}
+ const go=$('qgo');go.disabled=true;go.textContent='Guardando…';const m=q.m||r.u+'.'+uid().slice(0,12);
+ try{const ref=r.ref.collection('routes'),b=db.batch(),o={y:'q',m,name:q.name.trim(),t,p:q.p.map(v=>+v.toFixed(6)),place:q.place,note:q.note.trim(),n:S.name||'Alguien',...(q.m?{ed:1}:{})};
+  b.set(ref.doc(),{by:r.u,at:stamp(),d:await sealJ(r.g.key,o)});if(q.id)b.delete(ref.doc(q.id));
+  if(!q.m)b.set(ref.doc(),{by:r.u,at:stamp(),d:await sealJ(r.g.key,{y:'v',q:m,a:'si',n:o.n})});
+  await b.commit();qd=null;clearTarget();gtab='quedadas';tab('group');toast(q.m?'Quedada cambiada':'Quedada creada. Tu grupo ya la ve.')}
+ catch{toast('No se ha podido guardar la quedada');if($('qgo')){$('qgo').disabled=false;$('qgo').textContent='Guardar'}}};
+const vote=async a=>{const r=room,m=mid;if(!r?.ready)return;const old=r.votes.filter(x=>x.q===m&&x.by===r.u);if(old[0]?.a===a)return;
+ try{const ref=r.ref.collection('routes'),b=db.batch();b.set(ref.doc(),{by:r.u,at:stamp(),d:await sealJ(r.g.key,{y:'v',q:m,a,n:S.name||'Alguien'})});old.forEach(x=>b.delete(ref.doc(x.id)));await b.commit()}catch{toast('No se ha guardado tu respuesta')}};
+const ics=x=>{const z=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,''),e=s=>s.replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n');
+ return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rumbo//ES','BEGIN:VEVENT','UID:'+x.m+'@rumbo','DTSTAMP:'+z(Date.now()),'DTSTART:'+z(x.t),'DTEND:'+z(x.t+7200000),'SUMMARY:'+e(x.name),'LOCATION:'+e(x.place),'GEO:'+x.p[1]+';'+x.p[0],'DESCRIPTION:'+e((x.note?x.note+'\n':'')+`https://www.google.com/maps/search/?api=1&query=${x.p[1]},${x.p[0]}`),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(x.name),'TRIGGER:-PT1H','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')};
+setInterval(()=>{if(!room?.ready)return;const now=Date.now(),d=load('rumbo.rem',{});let ch=false;
+ for(const x of room.meets){const left=x.t-now;if(left<=0||left>3600000||votesOf(x.m)[room.u]?.a!=='si')continue;const k=x.m+x.t+(left<=900000?'b':'a');if(d[k])continue;d[k]=now;ch=true;const min=Math.max(1,Math.round(left/60000)),t=`Quedada en ${min} minutos: ${x.name}`;toast(t);say(t,true)}
+ if(ch){for(const k in d)if(now-d[k]>172800000)delete d[k];put('rumbo.rem',d)}},15000);
 
 /* ---------- Perfil y coche. En cada grupo se guarda una copia cifrada para sus miembros ---------- */
 let pd=null,mb='';
@@ -805,13 +840,21 @@ setInterval(()=>{if(!W.on)return;const r=W.rx,now=Date.now();if(r&&W.ctx&&(r.end
 document.addEventListener('visibilitychange',()=>{if(!W.on)return;if(document.hidden)stopTalk();else W.ctx?.resume?.().catch?.(()=>{})});
 
 const GV={
+ qform:()=>{if(!qd)return null;const q=qd;return head(q.m?'Cambiar quedada':'Nueva quedada')+`<form id="qf"><label for="qn">Nombre</label><input id="qn" maxlength="60" value="${esc(q.name)}" placeholder="Ruta por la costa" autocomplete="off"><label for="qt">Día y hora</label><input id="qt" type="datetime-local" value="${esc(q.t)}">
+  <label>Sitio</label><p style="margin:0;color:${q.p?'var(--ink)':'var(--dim)'}">${q.p?esc(q.place):'Aún no has elegido sitio.'}</p><div class="acts" style="margin-top:6px"><button type="button" data-a="qmap">Buscar en el mapa</button><button type="button" data-a="qme">Donde estoy</button></div>
+  ${S.places.length?`<select id="qs" aria-label="Uno de mis sitios" style="margin-top:8px"><option value="">Uno de mis sitios…</option>${S.places.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>`:''}
+  <label for="qo">Nota (opcional)</label><textarea id="qo" maxlength="400" placeholder="Paramos a comer, llevad el depósito lleno…">${esc(q.note)}</textarea><div class="acts"><button type="button" data-a="qcancel">Cancelar</button><button class="go" id="qgo">Guardar</button></div></form>`},
+ meet:()=>{const x=room?.meets.find(m=>m.m===mid);if(!x)return null;const v=votesOf(mid),mine=v[room.u]?.a,left=x.t-Date.now(),grp=(a,t)=>{const l=Object.keys(v).filter(u=>v[u].a===a);return l.length?`<label>${t} (${l.length})</label><div class="fs">${l.map(u=>{const p=faceOf(u),q=Object.values(G.pals).find(z=>z.u===u);return`<span>${face(p.av,p.n)}${esc(p.n)}${a==='si'&&q&&left<7200000?' · a '+km(dist(q.at,x.p)):''}</span>`}).join('')}</div>`:''};
+  return head(esc(x.name))+`<p class="when">${esc(whenTx(x.t))}</p><p style="margin-top:0">${left>0?(left<86400000?'Faltan '+dur(left/1000):'Faltan '+Math.round(left/86400000)+' días'):meetOn(x)?'Ya ha empezado':'Ya pasó'} · la propone ${nm(x)}</p><p style="color:var(--ink)">${esc(x.place)}${me?` <span style="color:var(--dim)">· a ${km(dist(me.at,x.p))}</span>`:''}</p>${x.note?`<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.note)}</p>`:''}
+  ${meetOn(x)?`<div class="vt">${[['si','Voy'],['duda','Quizá'],['no','No puedo']].map(([k,t])=>`<button data-a="vote" data-id="${k}" aria-pressed="${mine===k}">${t}</button>`).join('')}</div>`:''}${grp('si','Van')}${grp('duda','Quizá')}${grp('no','No pueden')}
+  <div class="acts"><button class="go" data-a="qgoto">Cómo llegar</button>${left>0?'<button data-a="qics">Añadir al calendario</button>':''}${x.by===room.u&&left>0?'<button data-a="qedit">Cambiar</button>':''}${mineOr(x)?`<button class="bad" data-a="qdel" data-t="Cancelar quedada">${left>0?'Cancelar quedada':'Borrar'}</button>`:''}<button data-a="gt" data-id="quedadas">Volver</button></div>`},
  prof:()=>{if(!user)return null;pd=pd||{...proOut()};return head('Editar perfil')+`<form id="prf"><div class="who">${face(pd.av,pd.n,1)}<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" data-a="pickav">${pd.av?'Cambiar foto':'Poner foto'}</button>${pd.av?' <button type="button" data-a="noav">Quitar</button>':''}</div></div>
   <label for="pn1">Nombre</label><input id="pn1" required maxlength="24" value="${esc(pd.n)}" autocomplete="nickname"><label for="pcar">Mi coche</label><input id="pcar" maxlength="40" value="${esc(pd.car)}" placeholder="Marca y modelo" autocomplete="off">${jpg(pd.img)?`<img class="car" src="${jpg(pd.img)}" alt="Foto de tu coche">`:''}
   <div class="acts"><button type="button" data-a="pickcar">${pd.img?'Cambiar foto del coche':'Poner foto del coche'}</button>${pd.img?'<button type="button" data-a="nocar">Quitar foto</button>':''}</div><p class="note">Lo ven los miembros de tus grupos. Si no quieres que se vea la matrícula, tápala antes de hacer la foto.</p><div class="acts"><button type="button" data-a="account">Cancelar</button><button class="go">Guardar</button></div></form>`},
  member:()=>{const p=room?.pro[mb];if(!p)return null;const x=Object.entries(G.pals).find(([,q])=>q.u===mb);return head(esc(p.n))+`<div class="who">${face(p.av,p.n,1)}<div><b>${esc(p.car||'Sin coche puesto')}</b></div></div>${jpg(p.img)?`<img class="car" src="${jpg(p.img)}" alt="Coche de ${esc(p.n)}">`:''}<div class="acts">${x?`<button class="go" data-a="pal" data-id="${esc(x[0])}">Ver en el mapa</button>`:''}<button data-a="gt" data-id="gente">Volver</button></div>`},
  group:()=>{const once='<div class="acts"><button data-a="once">Enviar mi ubicación ahora</button></div>';
   if(!G)return head('Grupo')+S.groups.map(g=>`<div class="row"><div>${esc(g.name)}<small>Mi grupo</small></div><button class="go" data-a="opengroup" data-id="${esc(g.id)}">Abrir</button></div>`).join('')+`<p>Crea un grupo y pasa el enlace a tus amigos. Tendréis mapa en común, walkie, chat, fotos y rutas.</p><label for="gn">Tu nombre</label><input id="gn" maxlength="24" value="${esc(S.name)}" autocomplete="nickname"><label for="gm">Nombre del grupo</label><input id="gm" maxlength="40" placeholder="Los de la ruta" autocomplete="off"><div class="acts"><button class="go" data-a="mk">Crear grupo</button></div><label for="gc">¿Tienes un código?</label><input id="gc" autocapitalize="none" autocomplete="off" placeholder="xxxxx-xxxxx-xxxxx-xxxxx"><div class="acts"><button data-a="join">Unirme</button></div>`+once;
-  const top=head(esc(room?.name||'Grupo'))+`<div class="gt">${[['gente','Gente'],['chat','Chat'],['fotos','Fotos'],['rutas','Rutas']].map(([k,t])=>`<button data-a="gt" data-id="${k}" aria-pressed="${gtab===k}">${t}</button>`).join('')}</div>`;
+  const top=head(esc(room?.name||'Grupo'))+`<div class="gt">${[['gente','Gente'],['chat','Chat'],['quedadas','Quedadas'],['fotos','Fotos'],['rutas','Rutas']].map(([k,t])=>`<button data-a="gt" data-id="${k}" aria-pressed="${gtab===k}">${t}</button>`).join('')}</div>`;
   if(gtab!=='gente')return top+'<div id="gl"></div>'+(gtab==='chat'&&room?.ready?`<form id="mf"><button type="button" data-a="addphoto" aria-label="Subir foto">${ico('cam')}</button><input id="mt" maxlength="1000" placeholder="Mensaje" aria-label="Mensaje" autocomplete="off" enterkeyhint="send"><button class="go" aria-label="Enviar">${ico('send')}</button></form>`:'');
   return top+`<label style="margin-top:0">Walkie</label><p id="wst">${esc(walkText())}</p><div class="acts">${W.on?`<button class="go" data-a="talk">Hablar</button><button data-a="free" aria-pressed="${W.free}">Manos libres: ${W.free?'sí':'no'}</button><button class="bad" data-a="walkoff">Apagar</button>`:'<button class="go" data-a="walkon">Encender walkie</button>'}</div>`
   +(share?`<label>Mi ubicación</label><p style="color:var(--grn)">Compartiendo${share.until<Infinity?' hasta las '+new Date(share.until).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):' hasta que lo pares'}.</p><div class="acts"><button class="bad" data-a="unshare">Dejar de compartir</button></div>`
@@ -821,6 +864,14 @@ const GV={
  groute:()=>{if(!gr||!room)return null;const t=gr,l=room.feed.photos.filter(p=>p.r===t.id),s=Math.max(1,num(t.s));
   return head(esc(String(t.name).slice(0,60)))+`<p>${nm(t)} · ${clock(num(t.t)||t.at)}</p><div class="big"><div><b>${km(num(t.m))}</b><span>distancia</span></div><div><b>${dur(s)}</b><span>tiempo</span></div><div><b>${Math.round(num(t.m)/s*3.6)}</b><span>km/h de media</span></div></div><p>Velocidad máxima: ${Math.round(num(t.max))} km/h</p>${gal(l)}<div class="acts"><button class="go" data-a="rphoto">Añadir fotos</button><button data-a="ggpx">Exportar GPX</button>${mineOr(t)?'<button class="bad" data-a="delroute">Borrar</button>':''}<button data-a="gt" data-id="rutas">Volver</button></div>`}};
 const GA={
+ qnew:()=>{qd=newQ();tab('qform')},qcancel:()=>{qd=null;clearTarget();A.gt('quedadas')},qmap:()=>{keepQ();tab('map');toast('Busca un sitio o toca el mapa, y pulsa «Usar este sitio»')},
+ qme:()=>{keepQ();if(!me){startGps();toast('Buscando señal GPS. Prueba en unos segundos.');return}qd.p=[...me.at];qd.place=$('city')?.textContent||'Punto del mapa';tab('qform')},
+ qhere:()=>{const t=target;if(!t)return;qd=qd||newQ();qd.p=[...t.at];qd.place=String(t.name).slice(0,80);clearTarget();tab('qform')},
+ meet:m=>{if(room?.meets.some(x=>x.m===m)){mid=m;tab('meet')}},vote,
+ qedit:()=>{const x=room.meets.find(m=>m.m===mid);qd={m:x.m,id:x.id,name:x.name,t:localDt(x.t),p:x.p,place:x.place,note:x.note};tab('qform')},
+ qdel:async(_,b)=>{if(!sure(b))return;const x=room.meets.find(m=>m.m===mid);try{await room.ref.collection('routes').doc(x.id).delete();toast('Quedada cancelada');A.gt('quedadas')}catch{toast('No se ha podido cancelar')}},
+ qgoto:()=>{if(nav){toast('Termina antes la navegación');return}const x=room.meets.find(m=>m.m===mid);choose({at:x.p,name:x.name,sub:x.place},true);if(me)calc();else startGps()},
+ qics:()=>{const x=room.meets.find(m=>m.m===mid);sendFile('quedada.ics',ics(x),'text/calendar')},
  prof:()=>{if(!user){toast('Necesitas conexión');return}pd=null;tab('prof')},pickav:()=>pickPro('av'),pickcar:()=>pickPro('img'),noav:()=>{keepPd();pd.av='';tab('prof')},nocar:()=>{keepPd();pd.img='';tab('prof')},member:u=>{if(room?.pro[u]){mb=u;tab('member')}},
  gt:k=>{gtab=k;if(!rec)setLine('track');tab('group')},enter:()=>openLogin(),reroom:()=>{closeRoom();openRoom();drawRoom()},
  more:k=>room['more'+k](),photo:showPhoto,addphoto:()=>addPhotos(),rphoto:()=>addPhotos(gr.id),
@@ -842,7 +893,7 @@ const V={
   <div style="margin-top:12px">${[['#ffd42e','Autovía y ruta principal'],['#dc4dff','Ruta secundaria'],['#27dff5','Carretera local'],['#4dffa0','Camino o ruta escénica'],['#8fa3c4','Calle']].map(([c,t])=>`<div class="key"><i style="--c:${c}"></i>${t}</div>`).join('')}</div><p class="note">Radares publicados por la DGT y OpenStreetMap; los móviles sin anunciar no salen. Los límites son orientativos y faltan en algunas calles: manda siempre la señal de la carretera.</p>`},
  dest:()=>{if(!target)return null;const p=target,s=S.places.find(x=>x.id===p.saved);
   return head(esc(p.name))+(p.sub?`<p>${esc(p.sub)}</p>`:'')+(plan?`<div class="big"><div><b>${dur(plan.time)}</b><span>sin tráfico</span></div><div><b>${km(plan.total)}</b><span>distancia</span></div></div><div class="acts"><button class="go" data-a="nav">Iniciar</button><button data-a="sim">Simular</button></div>`
-  :`<div class="acts"><button class="go" data-a="calc">Cómo llegar</button>${s?`<button data-a="edit" data-id="${esc(s.id)}">Editar</button>`:'<button data-a="new">Guardar sitio</button>'}<button data-a="sendpt">Enviar punto</button></div>`)},
+  :`<div class="acts"><button class="go" data-a="calc">Cómo llegar</button>${s?`<button data-a="edit" data-id="${esc(s.id)}">Editar</button>`:'<button data-a="new">Guardar sitio</button>'}<button data-a="sendpt">Enviar punto</button>${room?.ready?`<button data-a="qhere">${qd?'Usar este sitio':'Quedar aquí'}</button>`:''}</div>`)},
  rec:()=>head('Mis rutas')+(rec?`<p>Se está grabando una ruta.</p><div class="acts"><button class="bad" data-a="rec">Parar y guardar</button></div>`:`<div class="acts"><button class="go" data-a="rec">Grabar ruta</button></div>`)
   +(S.tracks.length?`<div class="big"><div><b>${S.tracks.length}</b><span>rutas</span></div><div><b>${km(S.tracks.reduce((a,t)=>a+t.m,0))}</b><span>en total</span></div><div><b>${dur(S.tracks.reduce((a,t)=>a+(t.end-t.t)/1000,0))}</b><span>en marcha</span></div></div>`+S.tracks.map(t=>{const s=(t.end-t.t)/1000;return`<div class="row"><div>${esc(t.name)}<small>${km(t.m)} · ${dur(s)} · media ${Math.round(t.m/s*3.6)} km/h</small></div><button data-a="see" data-id="${esc(t.id)}">Ver</button></div>`}).join(''):'<p>Tus recorridos aparecerán aquí con distancia, tiempo y velocidad media.</p>'),
  track:()=>{const t=S.tracks.find(x=>x.id===edit);if(!t)return null;const s=(t.end-t.t)/1000;
@@ -854,7 +905,7 @@ const V={
   return head(edit?'Editar sitio':'Guardar sitio')+`<form id="pf"><label for="pn">Nombre</label><input id="pn" required maxlength="60" value="${esc(p.name)}"><label for="pc">Tipo</label><select id="pc">${Object.entries(CAT).map(([k,c])=>`<option value="${k}"${k===p.cat?' selected':''}>${c[0]}</option>`).join('')}</select><div class="acts"><button class="go">Guardar</button>${edit?'<button type="button" class="bad" data-a="delplace">Borrar</button>':''}</div></form>`},
  ...GV
 };
-const tab=t=>{cur=t;const s=$('sheet');document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===({dest:'map',track:'rec',edit:'places',groute:'group',upr:'group',member:'group'}[t]||t))));
+const tab=t=>{cur=t;const s=$('sheet');document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===({dest:'map',track:'rec',edit:'places',groute:'group',upr:'group',member:'group',meet:'group',qform:'group'}[t]||t))));
  if(t==='map'){if(nav)navSheet();else s.hidden=true;return}
  const h=V[t]();if(!h){cur='map';s.hidden=true;return}s.innerHTML=h;s.hidden=false;s.scrollTop=0;if(t==='group'){refreshGroup();drawRoom();drawMembers()}};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;if(!nav&&target)clearTarget();if(!rec)setLine('track');tab(t===cur?'map':t)};
@@ -887,8 +938,8 @@ const A={
    if(!save()){[S.places,S.tracks]=old;return}drawPlaces();tab('places');toast('Copia restaurada')}catch{toast('Ese archivo no es una copia válida')}};f.click()}
 };
 $('sheet').onclick=e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.id,b)};
-$('sheet').onchange=e=>{if(e.target.id==='tn'){const t=S.tracks.find(x=>x.id===edit);t.name=e.target.value.trim()||t.name;save()}};
-$('sheet').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='mf'){sendMsg();return}if(e.target.id==='prf'){savePro();return}const name=$('pn').value.trim(),cat=$('pc').value;if(!name)return;
+$('sheet').onchange=e=>{if(e.target.id==='qs'){const p=S.places.find(x=>x.id===e.target.value);if(p){keepQ();qd.p=[...p.at];qd.place=p.name;tab('qform')}return}if(e.target.id==='tn'){const t=S.tracks.find(x=>x.id===edit);t.name=e.target.value.trim()||t.name;save()}};
+$('sheet').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='mf'){sendMsg();return}if(e.target.id==='prf'){savePro();return}if(e.target.id==='qf'){saveMeet();return}const name=$('pn').value.trim(),cat=$('pc').value;if(!name)return;
  const p=S.places.find(x=>x.id===edit);if(p)Object.assign(p,{name,cat});else S.places.push({id:uid(),name,cat,at:target.at});
  if(save()){drawPlaces();clearTarget();tab('places');toast('Sitio guardado')}});
 
