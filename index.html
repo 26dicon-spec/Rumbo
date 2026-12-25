@@ -46,6 +46,7 @@ p{margin:6px 0;color:var(--dim)}
 #ttxt{font-size:18px;line-height:1.2}
 #rally{display:flex;align-items:center;gap:12px;margin-top:8px;padding:8px 14px;border-width:2px;border-color:var(--c);max-width:calc(100% - 68px)}#rally svg{width:58px;height:58px;flex:none;color:var(--c)}#rally b{display:block;font-size:30px;font-style:italic;line-height:1;color:var(--c)}#rally .x{font-size:17px;font-weight:600;line-height:1.2}#rally .nx{display:block;font-size:14px;color:var(--dim)}body.rally #brand{display:none}
 .gr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;text-align:center;font-size:13px}.gr span{display:block;color:var(--c);font-weight:700}.gr svg{display:block;width:34px;height:34px;margin:auto}
+.pr{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-top:8px}.pr div{border:1px solid var(--line);border-radius:12px;padding:6px 10px}.pr div.on{border-color:var(--cyan)}.pr span{display:block;font-size:14px;color:var(--dim)}.pr b{font-size:21px;font-style:italic}.row .eu{font-size:21px;font-style:italic;font-weight:700;white-space:nowrap}.row .eu.lo{color:var(--grn)}.fu{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.fu button{padding:6px 2px}.fu button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
 #side{position:fixed;z-index:2;right:10px;bottom:calc(102px + var(--sb));display:grid;gap:8px}
 #side button{width:50px;height:50px;padding:0;display:grid;place-items:center;background:#0c1322f2}
 #side button.on{color:var(--cyan);border-color:var(--cyan)}
@@ -199,6 +200,7 @@ const API={
   sat:'https://www.ign.es/wmts/pnoa-ma?request=GetTile&service=WMTS&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}',
   route:'https://router.project-osrm.org/route/v1/driving/',
   rally:'https://valhalla1.openstreetmap.de/route',
+  gas:'https://api.precioil.es/estaciones/radio',
   search:'https://nominatim.openstreetmap.org/search',
   radars:'https://geiserx.github.io/radares-anunciados-ha/feed.geojson',
   limits:['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'],
@@ -245,7 +247,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast('No queda espacio para guardar. Exporta y borra rutas antiguas.');return false}};
 const BASE='rumbo.v1';
 let user=null,UID=load('rumbo.uid','')||'',KEY=UID?BASE+'.'+UID:BASE;
-const S=Object.assign({places:[],tracks:[],groups:[],prof:[],name:'',id:uid(),sat:true,voice:true,group:'',show:{},d3:true},load(KEY,{}));
+const S=Object.assign({places:[],tracks:[],groups:[],prof:[],fuel:'Gasolina95',name:'',id:uid(),sat:true,voice:true,group:'',show:{},d3:true},load(KEY,{}));
 const save=()=>{const ok=put(KEY,S);if(ok)queueSync();return ok};
 let syncT;
 const queueSync=()=>{if(!user)return;clearTimeout(syncT);syncT=setTimeout(()=>sync(),400)};
@@ -253,7 +255,7 @@ let rec=load('rumbo.rec',null);
 save();
 
 /* ---------- Capas de la leyenda ---------- */
-const POI={fuel:['Gasolinera','fuel','#6a2fd0',['fuel']],food:['Restaurante','food','#e8731a',['restaurant','fast_food']],garage:['Taller / Garaje','wrench','#1d3f7a',['car_repair']],foto:['Mirador','cam','#a21fc4',['viewpoint']],port:['Puerto deportivo','anchor','#0f5c9c',['marina','dock']],radar:['Radar de velocidad','radar','#c9152d']};
+const POI={fuel:['Repsol y precios','fuel','#e8590c'],food:['Restaurante','food','#e8731a',['restaurant','fast_food']],garage:['Taller / Garaje','wrench','#1d3f7a',['car_repair']],foto:['Mirador','cam','#a21fc4',['viewpoint']],port:['Puerto deportivo','anchor','#0f5c9c',['marina','dock']],radar:['Radar de velocidad','radar','#c9152d']};
 const shown=k=>S.show[k]!==false;
 const vis=k=>({visibility:shown(k)?'visible':'none'});
 const CAPAS={...Object.fromEntries(Object.keys(POI).map(k=>[k,['p-'+k]])),ped:['ped','ped-g'],zone:['zone-l'],lim:['t-lim']};
@@ -271,7 +273,7 @@ const style={version:8,glyphs:API.glyphs,sources:{
   v:{type:'vector',url:API.tiles},
   sat:{type:'raster',tiles:[API.sat],tileSize:256,maxzoom:19,attribution:'Ortofoto PNOA CC-BY 4.0 scne.es'},
   zone:{type:'geojson',data:line()},radar:{type:'geojson',data:line(),attribution:'Radares: DGT (CC BY 4.0), OpenStreetMap y Radares Anunciados (ODbL)'},lims:{type:'geojson',data:line()},
-  route:{type:'geojson',data:line()},curv:{type:'geojson',data:line()},track:{type:'geojson',data:line()}},
+  route:{type:'geojson',data:line()},curv:{type:'geojson',data:line()},gas:{type:'geojson',data:line(),attribution:'Precios: MITECO vía Precioil.es'},track:{type:'geojson',data:line()}},
  light:{anchor:'viewport',color:'#d5e6ff',intensity:.45,position:[1.300,210,35]},
  layers:[
   {id:'bg',type:'background',paint:{'background-color':'#0a1019'}},
@@ -301,7 +303,7 @@ const style={version:8,glyphs:API.glyphs,sources:{
   {id:'curv-l',type:'line',source:'curv',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':w(4,6,13)}},
   {id:'t-road',type:'symbol',source:'v','source-layer':'transportation_name',minzoom:14,filter:['has','name'],layout:{'symbol-placement':'line','text-field':NAME,'text-font':['Noto Sans Regular'],'text-size':13},paint:{'text-color':'#dbe7fb',...halo}},
   {id:'t-lim',type:'symbol',source:'lims',minzoom:13,layout:{...vis('lim'),'symbol-placement':'line','symbol-spacing':260,'icon-image':'s-lim','icon-rotation-alignment':'viewport','text-rotation-alignment':'viewport','text-field':['to-string',['get','v']],'text-font':['Noto Sans Bold'],'text-size':11,'icon-padding':8},paint:{'text-color':'#0a0a0a'}},
-  ...Object.entries(POI).map(([k,c])=>({id:'p-'+k,type:'symbol',...(c[3]?{source:'v','source-layer':'poi',minzoom:13,filter:['in',['get','subclass'],['literal',c[3]]]}:{source:'radar',minzoom:8}),layout:{...vis(k),'icon-image':'i-'+k,'icon-size':['interpolate',['linear'],['zoom'],10,.7,16,1],'text-field':c[3]?NAME:['coalesce',['get','t'],''],'text-font':['Noto Sans Italic'],'text-size':12,'text-anchor':'top','text-offset':[0,1.500],'text-optional':true,'text-max-width':8,...(c[3]?{}:{'icon-allow-overlap':true})},paint:{'text-color':'#fff',...halo}})),
+  ...Object.entries(POI).map(([k,c])=>({id:'p-'+k,type:'symbol',...(c[3]?{source:'v','source-layer':'poi',minzoom:13,filter:['in',['get','subclass'],['literal',c[3]]]}:{source:k==='fuel'?'gas':'radar',minzoom:k==='fuel'?9:8}),layout:{...vis(k),'icon-image':'i-'+k,'icon-size':['interpolate',['linear'],['zoom'],10,.7,16,1],'text-field':c[3]?NAME:['coalesce',['get','t'],''],'text-font':[k==='fuel'?'Noto Sans Bold':'Noto Sans Italic'],'text-size':k==='fuel'?14:12,'text-anchor':'top','text-offset':[0,k==='fuel'?1.300:1.500],'text-optional':true,'text-max-width':8,...(c[3]?{}:{'icon-allow-overlap':true})},paint:{'text-color':'#fff',...halo}})),
   {id:'t-ref',type:'symbol',source:'v','source-layer':'transportation_name',minzoom:8,filter:['has','ref'],layout:{'symbol-placement':'line','symbol-spacing':320,'text-rotation-alignment':'viewport','icon-rotation-alignment':'viewport','text-field':['get','ref'],'text-font':['Noto Sans Bold'],'text-size':13,'icon-text-fit':'both','icon-text-fit-padding':[1,3,1,3],
    'icon-image':['match',['slice',['get','ref'],0,2],['A-','AP','E ','E-'],'s-blue',['N-'],'s-red',['AS'],['case',['>=',['length',['get','ref']],6],'s-green','s-yel'],'s-yel']},
    paint:{'text-color':['match',['slice',['get','ref'],0,2],['A-','AP','E ','E-','N-'],'#fff',['AS'],['case',['>=',['length',['get','ref']],6],'#fff','#161000'],'#161000']}},
@@ -322,8 +324,8 @@ try{
  {const c=document.createElement('canvas');c.width=c.height=52;const x=c.getContext('2d');x.beginPath();x.arc(26,26,22,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=7;x.strokeStyle='#d3122a';x.stroke();const im=x.getImageData(0,0,52,52);map.on('styleimagemissing',e=>{if(e.id==='s-lim'&&!map.hasImage(e.id))map.addImage(e.id,im,{pixelRatio:2})})}
  for(const[k,c]of Object.entries(POI)){const im=new Image(68,68);im.onload=()=>{const add=()=>{if(!map.hasImage('i-'+k))map.addImage('i-'+k,im,{pixelRatio:2})};map.style?._loaded?add():map.once('styledata',add)};
   im.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="68" height="68" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="${c[2]}" stroke="#fff" stroke-width="2"/><g transform="translate(8 8) scale(.75)" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${P[c[1]]}</g></svg>`)}
- for(const k of Object.keys(POI))map.on('click','p-'+k,e=>{if(nav)return;e.preventDefault();const f=e.features[0];choose({at:f.geometry.coordinates.slice(0,2),name:f.properties['name:es']||f.properties.name||POI[k][0],sub:f.properties.sub||POI[k][0]})});
- map.on('moveend',()=>wantLimits());map.once('load',()=>{getRadars();wantLimits()});
+ for(const k of Object.keys(POI))map.on('click','p-'+k,e=>{if(nav)return;e.preventDefault();const f=e.features[0];if(k==='fuel'){openGas(f.properties.id);return}choose({at:f.geometry.coordinates.slice(0,2),name:f.properties['name:es']||f.properties.name||POI[k][0],sub:f.properties.sub||POI[k][0]})});
+ map.on('moveend',()=>{wantLimits();getGas()});map.once('load',()=>{getRadars();wantLimits();getGas()});
  let warned=0;
  map.on('error',e=>{if(e.sourceId==='v'&&!warned++)toast('No se puede cargar el mapa. Revisa la conexión.')});
  map.on('dragstart',()=>{follow=false;paintButtons()});
@@ -348,6 +350,22 @@ const getRadars=async()=>{if(!shown('radar')||radars.length||radBusy||Date.now()
    return(await q.json()).features.filter(f=>f.geometry?.type==='Point'&&RK[f.properties.kind]&&f.properties.active!==false).map(f=>{const p=f.properties;return{i:String(f.id),c:f.geometry.coordinates.slice(0,2),k:p.kind,v:+p.maxspeed||0,r:p.road_ref||'',km:p.km??null,b:p.direction_confidence==='high'&&Number.isFinite(p.bearing)?p.bearing:null,s:p.source==='dgt'?'DGT':''}})});
   const fc={type:'FeatureCollection',features:radars.map(x=>({type:'Feature',geometry:{type:'Point',coordinates:x.c},properties:{name:RK[x.k],t:x.v?x.v+' km/h':'',sub:[x.v?`Límite ${x.v} km/h`:'Límite sin datos',[x.r,x.km!=null?'km '+String(x.km).replace('.',','):''].filter(Boolean).join(' '),x.s].filter(Boolean).join(' · ')}}))};
   const f=()=>map?.getSource('radar')?.setData(fc);map?.getSource('radar')?f():map?.once('load',f)}catch{}radBusy=false};
+/* gasolineras Repsol con los precios oficiales. Se piden por zonas y se renuevan cada hora */
+const FUELS={Gasolina95:['Gasolina 95','95'],Gasolina98:['Gasolina 98','98'],Diesel:['Diésel','Diésel'],DieselPremium:['Diésel premium','Diésel+'],HVO:['Diésel renovable'],GLP:['GLP (autogás)']};
+const gas=new Map(),gasZ={};let gasErr=false;
+const eur=v=>v>0?v.toFixed(3).replace('.',',')+' €':'';
+const drawGas=()=>{if(!map)return;const fc={type:'FeatureCollection',features:[...gas.values()].map(g=>({type:'Feature',geometry:{type:'Point',coordinates:g.c},properties:{id:g.i,t:eur(g.p[S.fuel])}}))},f=()=>map.getSource('gas')?.setData(fc);map.getSource('gas')?f():map.once('load',f)};
+const getGas=async at=>{if(!at){if(!shown('fuel')||!map||map.getZoom()<9)return;at=map.getCenter().toArray()}
+ const la=Math.round(at[1]*4)/4,lo=Math.round(at[0]*3)/3,k=la.toFixed(2)+','+lo.toFixed(2),z=gasZ[k];if(z&&Date.now()-z<(z%2?6e4:36e5))return;gasZ[k]=Math.floor(Date.now()/2)*2;
+ try{const l=await cached('/_gas2/'+k,36e5,async()=>{const o=[];for(let n=1;n<5;n++){const q=await fetch(`${API.gas}?latitud=${la.toFixed(4)}&longitud=${lo.toFixed(4)}&radio=45&pagina=${n}&limite=500`);if(!q.ok)throw 0;const j=await q.json();if(!Array.isArray(j))throw 0;
+    for(const s of j){if(!/\brepsol\b/i.test(s.marca||s.nombreEstacion||''))continue;const c=[+s.longitud,+s.latitud],p={};if(!c.every(Number.isFinite))continue;for(const f in FUELS)if(+s[f]>0)p[f]=+s[f];o.push({i:String(s.idEstacion),c,p,d:String(s.direccion||''),m:String(s.nombreMunicipio||''),h:String(s.horario||''),u:String(s.lastUpdate||'').slice(0,10)})}
+    if(j.length<500)break}return o});
+  l.forEach(g=>gas.set(g.i,g));gasErr=false;drawGas()}catch{gasZ[k]++;gasErr=true}
+ if(cur==='gas')tab('gas')};
+const cap=s=>s.toLowerCase().replace(/(^|[\s(.\-\/])([a-záéíóúñ])/g,(_,a,b)=>a+b.toUpperCase());
+const openGas=id=>{const g=gas.get(id);if(g)choose({at:g.c,name:'Repsol',sub:[cap(g.d),g.m].filter(Boolean).join(' · '),gas:id},cur==='gas')};
+const gasInfo=id=>{const g=gas.get(id);if(!g)return'';const d=/^\d{4}-\d\d-\d\d$/.test(g.u)?new Date(g.u+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'long'}):'';
+ return`<div class="pr">${Object.entries(FUELS).filter(([k])=>g.p[k]).map(([k,n])=>`<div${k===S.fuel?' class="on"':''}><span>${n[0]}</span><b>${eur(g.p[k])}</b></div>`).join('')||'<p>Sin precios publicados.</p>'}</div><p class="note">${g.h?esc(g.h)+'. ':''}${d?'Precio publicado el '+d+'. ':''}Precio por litro sin descuentos: manda el del surtidor.</p>`};
 const turnDiff=(a,b)=>Math.abs((a-b+540)%360-180);
 const told=new Set();
 let alertR=null; /* radar que se está anunciando en pantalla */
@@ -938,11 +956,13 @@ const navSheet=()=>{$('sheet').hidden=false;$('sheet').innerHTML=`<div class="ro
 const V={
  account:()=>head(esc(S.name||'Mi cuenta'))+`<div class="who">${face(pro().av,S.name,1)}<div><b>${esc(pro().car||'Pon tu coche')}</b><small style="color:var(--dim)">${esc(user?.email||'Sin conexión con tu cuenta')}</small></div></div>${jpg(pro().img)?`<img class="car" src="${jpg(pro().img)}" alt="Tu coche">`:''}<div class="acts"><button class="go" data-a="prof">Editar perfil y coche</button></div><p id="sst">${esc(syncText())}</p><p>${S.places.length} sitios · ${S.tracks.length} rutas</p><div class="acts"><button data-a="logout">Salir de la cuenta</button><button class="bad" data-a="askdel">Borrar cuenta</button></div>`,
  delacc:()=>head('Borrar mi cuenta')+`<p>Se borrarán tu cuenta y todos tus sitios y rutas, y lo que hayas subido a tus grupos. No se puede deshacer.</p><label for="dp">Escribe tu contraseña</label><input id="dp" type="password" autocomplete="current-password"><p id="dmsg" role="status"></p><div class="acts"><button data-a="account">Cancelar</button><button class="bad" id="dgo" data-a="delacc">Borrar para siempre</button></div>`,
+ gas:()=>{const at=me?.at||map?.getCenter().toArray()||START,l=[...gas.values()].map(g=>({...g,km:dist(at,g.c)})).filter(g=>g.km<45000&&g.p[S.fuel]).sort((a,b)=>a.km-b.km).slice(0,25),min=Math.min(...l.map(g=>g.p[S.fuel]));
+  return head('Repsol cerca')+`<div class="fu">${Object.entries(FUELS).filter(([,n])=>n[1]).map(([k,n])=>`<button data-a="fuel" data-id="${k}" aria-pressed="${S.fuel===k}">${n[1]}</button>`).join('')}</div>`+(l.map(g=>`<button class="row tap" data-a="gasto" data-id="${esc(g.i)}"><div>${esc(cap(g.d))}<small>${esc(g.m)} · a ${km(g.km)}</small></div><span class="eu${g.p[S.fuel]===min?' lo':''}">${eur(g.p[S.fuel])}</span></button>`).join('')||(gasErr?'<p>No se han podido cargar los precios.</p><div class="acts"><button data-a="gas">Reintentar</button></div>':'<p>Buscando precios…</p>'))+`<p class="note">En verde, la más barata de la lista. Distancia en línea recta. Precios oficiales por litro, sin descuentos.</p>`},
  legend:()=>{const b=(k,ic,t)=>`<button data-a="layer" data-id="${k}" aria-pressed="${shown(k)}">${ic}${t}</button>`;
-  return head('Leyenda')+`<p>Toca una capa para mostrarla u ocultarla. Los iconos aparecen al acercar el mapa.</p><div class="lg">${Object.entries(POI).map(([k,c])=>b(k,`<span class="pin" style="--c:${c[2]}">${ico(c[1])}</span>`,c[0])).join('')}${b('lim','<span class="pin" style="--c:#fff;border:4px solid #d3122a;color:#0a0a0a;font-weight:700;font-size:13px;box-shadow:none">50</span>','Límite de velocidad')}${b('ped','<span class="dash" style="--c:#ff4a5e"></span>','Zona peatonal')}${b('zone','<span class="dash" style="--c:#e8f2ff;border-radius:50%"></span>','Radio de 5 km')}</div>
+  return head('Leyenda')+`<p>Toca una capa para mostrarla u ocultarla. Los iconos aparecen al acercar el mapa.</p><div class="acts"><button class="go" data-a="gas">Precios de Repsol cerca</button></div><div class="lg">${Object.entries(POI).map(([k,c])=>b(k,`<span class="pin" style="--c:${c[2]}">${ico(c[1])}</span>`,c[0])).join('')}${b('lim','<span class="pin" style="--c:#fff;border:4px solid #d3122a;color:#0a0a0a;font-weight:700;font-size:13px;box-shadow:none">50</span>','Límite de velocidad')}${b('ped','<span class="dash" style="--c:#ff4a5e"></span>','Zona peatonal')}${b('zone','<span class="dash" style="--c:#e8f2ff;border-radius:50%"></span>','Radio de 5 km')}</div>
   <div style="margin-top:12px">${[['#ffd42e','Autovía y ruta principal'],['#dc4dff','Ruta secundaria'],['#27dff5','Carretera local'],['#4dffa0','Camino o ruta escénica'],['#8fa3c4','Calle']].map(([c,t])=>`<div class="key"><i style="--c:${c}"></i>${t}</div>`).join('')}</div><p class="note">Radares publicados por la DGT y OpenStreetMap; los móviles sin anunciar no salen. Los límites son orientativos y faltan en algunas calles: manda siempre la señal de la carretera.</p>`},
  dest:()=>{if(!target)return null;const p=target,s=S.places.find(x=>x.id===p.saved);
-  return head(esc(p.name))+(p.sub?`<p>${esc(p.sub)}</p>`:'')+(plan?`<div class="big"><div><b>${dur(plan.time)}</b><span>sin tráfico</span></div><div><b>${km(plan.total)}</b><span>distancia</span></div></div><div class="acts"><button class="go" data-a="nav">${plan.rally?'Iniciar rally':'Iniciar'}</button><button data-a="sim">Simular</button>${plan.rally?'':'<button data-a="rally">Modo rally</button>'}</div>${plan.rally?rallyInfo(plan):''}`
+  return head(esc(p.name))+(p.sub?`<p>${esc(p.sub)}</p>`:'')+(p.gas?gasInfo(p.gas):'')+(plan?`<div class="big"><div><b>${dur(plan.time)}</b><span>sin tráfico</span></div><div><b>${km(plan.total)}</b><span>distancia</span></div></div><div class="acts"><button class="go" data-a="nav">${plan.rally?'Iniciar rally':'Iniciar'}</button><button data-a="sim">Simular</button>${plan.rally?'':'<button data-a="rally">Modo rally</button>'}</div>${plan.rally?rallyInfo(plan):''}`
   :`<div class="acts"><button class="go" data-a="calc">Cómo llegar</button><button data-a="rally">Modo rally</button>${s?`<button data-a="edit" data-id="${esc(s.id)}">Editar</button>`:'<button data-a="new">Guardar sitio</button>'}<button data-a="sendpt">Enviar punto</button>${room?.ready?`<button data-a="qhere">${qd?'Usar este sitio':'Quedar aquí'}</button>`:''}</div>`)},
  rec:()=>head('Mis rutas')+(rec?`<p>Se está grabando una ruta.</p><div class="acts"><button class="bad" data-a="rec">Parar y guardar</button></div>`:`<div class="acts"><button class="go" data-a="rec">Grabar ruta</button></div>`)
   +(S.tracks.length?`<div class="big"><div><b>${S.tracks.length}</b><span>rutas</span></div><div><b>${km(S.tracks.reduce((a,t)=>a+t.m,0))}</b><span>en total</span></div><div><b>${dur(S.tracks.reduce((a,t)=>a+(t.end-t.t)/1000,0))}</b><span>en marcha</span></div></div>`+S.tracks.map(t=>{const s=(t.end-t.t)/1000;return`<div class="row"><div>${esc(t.name)}<small>${km(t.m)} · ${dur(s)} · media ${Math.round(t.m/s*3.6)} km/h</small></div><button data-a="see" data-id="${esc(t.id)}">Ver</button></div>`}).join(''):'<p>Tus recorridos aparecerán aquí con distancia, tiempo y velocidad media.</p>'),
@@ -963,7 +983,8 @@ const takeName=()=>{const i=$('gn');if(i){const n=i.value.trim();if(!n){toast('E
 const base=()=>location.origin+location.pathname;
 const A={
  logout:()=>{if(auth&&user)logout();else toast('Necesitas conexión para salir')},askdel:()=>{if(user)tab('delacc');else toast('Necesitas conexión')},delacc:removeAccount,account:()=>tab('account'),
- layer:id=>{S.show[id]=!shown(id);save();for(const l of CAPAS[id])if(map?.getLayer(l))map.setLayoutProperty(l,'visibility',shown(id)?'visible':'none');if(id==='radar')getRadars();if(id==='lim'){wantLimits();if(me)showLimit(me)}const y=$('sheet').scrollTop;tab('legend');$('sheet').scrollTop=y},
+ gas:()=>{for(const k in gasZ)if(gasZ[k]%2)delete gasZ[k];gasErr=false;tab('gas');getGas(me?.at||map?.getCenter().toArray()||START)},gasto:openGas,fuel:k=>{S.fuel=k;save();drawGas();const y=$('sheet').scrollTop;tab('gas');$('sheet').scrollTop=y},
+ layer:id=>{S.show[id]=!shown(id);save();for(const l of CAPAS[id])if(map?.getLayer(l))map.setLayoutProperty(l,'visibility',shown(id)?'visible':'none');if(id==='radar')getRadars();if(id==='fuel')getGas();if(id==='lim'){wantLimits();if(me)showLimit(me)}const y=$('sheet').scrollTop;tab('legend');$('sheet').scrollTop=y},
  shut:()=>{if(cur==='dest')clearTarget();if((cur==='track'||cur==='groute')&&!rec)setLine('track');tab('map')},
  calc:()=>calc(),rally:()=>calc(true),nav:()=>startNav(false),sim:()=>startNav(true),stopnav:stopNav,rec:toggleRec,
  new:()=>{edit=null;tab('edit')},edit:id=>{edit=id;tab('edit')},
