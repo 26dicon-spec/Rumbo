@@ -52,8 +52,10 @@ p{margin:6px 0;color:var(--dim)}
 #side button.on{color:var(--cyan);border-color:var(--cyan)}
 #speed{position:fixed;z-index:2;left:10px;bottom:calc(92px + var(--sb));width:88px;height:88px;border-radius:50%;border:3px solid var(--cyan);background:#0c1322f2;display:grid;place-content:center;text-align:center;line-height:1}
 #speed b{font-size:34px;font-style:italic}#speed span{font-size:13px;color:var(--dim)}
-#lim{position:absolute;left:50%;top:-68px;margin-left:-30px;width:60px;height:60px;border-radius:50%;border:7px solid #d3122a;background:#fff;color:#0a0a0a;display:grid;place-items:center;font-size:24px;font-weight:700;letter-spacing:-.02em;box-shadow:0 2px 10px #000a}
-#speed.over{border-color:var(--red);background:#3a0d16f2}#speed.over b{color:#ff8b98}
+#lim,#nxt i{box-sizing:border-box;border-radius:50%;border:8px solid #d3122a;background:#fff;color:#0a0a0a;display:grid;place-items:center;font-weight:700;font-style:normal;letter-spacing:-.02em;box-shadow:0 2px 10px #000a}
+#lim{position:absolute;left:92px;top:6px;width:70px;height:70px;font-size:29px}#lim.no{border:3px dashed #7d8ca6;background:#0c1322f2;color:var(--dim);font-size:13px;line-height:1.1;letter-spacing:0;box-shadow:none}
+#nxt{position:absolute;left:168px;top:6px;width:62px;text-align:center}#nxt i{width:50px;height:50px;margin:0 auto;border-width:6px;font-size:20px}#nxt span{display:block;margin-top:4px;color:#fff;font-size:13px;font-weight:700;white-space:nowrap;text-shadow:0 0 4px #000,0 0 4px #000}#nxt.hot i{animation:pulse 1s ease-in-out infinite}
+#speed.over{border-color:#fff;background:#d3122a}#speed.over #kmh,#speed.over>span{color:#fff}
 #rad{position:fixed;z-index:3;left:50%;top:40%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 48px));min-height:0;padding:14px 16px;border:3px solid var(--grn);border-radius:22px;background:#0a1322f2;text-align:left;box-shadow:0 10px 40px #000c;font-weight:400}
 #rad.over{border-color:var(--red);background:#3d0b15f5;animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 10px #ff4a5e55,0 10px 40px #000c}}
 #rad .t{display:block;font-weight:600;font-size:17px}#rad .m{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;margin:2px 0 8px}
@@ -114,9 +116,9 @@ body.nav #city{font-size:26px}body.nav #zone{font-size:15px;border-width:2px}
 .maplibregl-ctrl-scale{background:none!important;border-color:#fff!important;color:#fff!important;font-size:12px!important;text-shadow:0 0 4px #000,0 0 2px #000}
 body.nav .maplibregl-ctrl-scale{display:none}
 body.nav #toast{top:calc(130px + var(--st))}
-#ptt{position:fixed;z-index:2;left:108px;right:70px;bottom:calc(92px + var(--sb));height:88px;border:3px solid var(--cyan);border-radius:22px;background:#0c1322f2;display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:700;line-height:1.1}
+#ptt{position:fixed;z-index:2;left:10px;right:70px;bottom:calc(190px + var(--sb));height:88px;border:3px solid var(--cyan);border-radius:22px;background:#0c1322f2;display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:700;line-height:1.1}
 #ptt svg{width:32px;height:32px}#ptt.tx{background:var(--red);border-color:#fff;color:#fff}#ptt.rx{background:#0d3a25;border-color:var(--grn);color:var(--grn)}
-body.nav #ptt{bottom:calc(166px + var(--sb))}body.walk #recbar{bottom:calc(188px + var(--sb));left:10px}
+body.nav #ptt{bottom:calc(264px + var(--sb))}#recbar{bottom:calc(190px + var(--sb));left:10px}body.walk #recbar{bottom:calc(288px + var(--sb))}
 #tabs button{position:relative}#badge{position:absolute;top:2px;left:calc(50% + 8px);min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:13px;font-weight:700;line-height:20px;padding:0 5px}
 .gt{clear:both;display:grid;grid-template-columns:repeat(4,auto) auto;gap:5px;padding-top:8px;margin:0 0 10px}.gt button{padding:6px 2px;font-size:15px}.vt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.vt button{padding:8px 4px}.vt button[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:#03141a}.when{font-size:21px;font-weight:700;color:var(--cyan);margin:6px 0 0}textarea{width:100%;min-height:70px;font:inherit;color:inherit;border:1px solid var(--line);border-radius:12px;background:#08101f;padding:8px 12px;resize:vertical}input[type=datetime-local]{appearance:none;-webkit-appearance:none;display:block}.fs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.fs span{display:flex;align-items:center;gap:6px}.fs .av{width:30px;height:30px;font-size:13px}.gt button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
 #chat{height:36vh;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}#chat>:first-child{margin-top:auto}
@@ -150,7 +152,7 @@ body.kb #sheet{bottom:var(--kb);max-height:calc(var(--vh) - 16px)}body.kb #chat{
   <div id="brand" hidden><b id="city"></b><span id="zone"></span></div>
 </div>
 
-<div id="speed" hidden><b id="kmh">0</b><span>km/h</span><div id="lim" hidden></div></div>
+<div id="speed" hidden><b id="kmh">0</b><span>km/h</span><div id="lim" hidden></div><div id="nxt" hidden><i></i><span></span></div></div>
 <div id="recbar" class="card" hidden><span>Grabando</span><b id="recinfo"></b></div>
 <div id="side">
   <button id="north" aria-label="Orientar al norte"><i>N</i></button>
@@ -410,10 +412,19 @@ const nearLimit=p=>{const[x,y]=cellOf(p.at),k=Math.cos(p.at[1]*R);let best=22,v=
    if(Math.min(a[1],b[1])-p.at[1]>.0004||p.at[1]-Math.max(a[1],b[1])>.0004||Math.min(a[0],b[0])-p.at[0]>.0006||p.at[0]-Math.max(a[0],b[0])>.0006)continue;
    const dx=(b[0]-a[0])*k,dy=b[1]-a[1],px=(p.at[0]-a[0])*k,py=p.at[1]-a[1],L=dx*dx+dy*dy,f=L?Math.max(0,Math.min(1,(px*dx+py*dy)/L)):0,d=Math.hypot(px-f*dx,py-f*dy)*R*6371008;
    if(d>=best)continue;if(p.v>3&&p.h!=null){let t=turnDiff(bearing(a,b),p.h);if(!w.o)t=Math.min(t,180-t);if(t>35)continue}best=d;v=w.v}}}return v};
-const showLimit=p=>{if(!shown('lim')){$('lim').hidden=true;$('speed').classList.remove('over');return}
+/* límite de lo que viene: por la ruta si navegas; si no, siguiendo recto por tu carretera */
+const nextLimit=p=>{if(p.v<3)return null;const far=Math.min(500,Math.max(150,p.v*13)),pr=[];
+ if(nav){const q=near(nav,p.at,Math.max(0,nav.seg-2),Math.min(nav.c.length-1,nav.seg+60));if(q.d>40)return null;for(let d=20;d<=far+20&&q.s+d<nav.total-5;d+=20){const a=along(nav,q.s+d);pr.push([d,a,bearing(a,along(nav,Math.min(nav.total,q.s+d+8)))])}}
+ else{if(p.h==null)return null;const a=p.h*R,k=6371008*R;for(let d=20;d<=Math.min(far,260)+20;d+=20)pr.push([d,[p.at[0]+d*Math.sin(a)/(k*Math.cos(p.at[1]*R)),p.at[1]+d*Math.cos(a)/k],p.h])}
+ if(pr.length){const c=cellOf(pr[pr.length-1][1]);askCell(c[0],c[1])}
+ let c=null;for(const[d,at,h]of pr){const v=nearLimit({at,h,v:10});if(!v||v===limV){c=null;continue}if(c&&c.v===v)return c;c={v,d}}return null};
+const showLimit=p=>{if(!shown('lim')){$('lim').hidden=$('nxt').hidden=true;$('speed').classList.remove('over');return}
  const[x,y]=cellOf(p.at);askCell(x,y,true);if(p.h!=null&&p.v>8){const a=p.h*R,q=cellOf([p.at[0]+.02*Math.sin(a),p.at[1]+.015*Math.cos(a)]);askCell(q[0],q[1])}
  const v=nearLimit(p);if(v){limV=v;limN=0}else if(++limN>3)limV=0; /* aguanta unos segundos en cruces */
- $('lim').hidden=!limV;$('lim').textContent=limV||'';$('speed').classList.toggle('over',!!limV&&p.v*3.6>limV+3)};
+ const km1=Math.round(p.v*3.6),nx=nextLimit(p),hot=!!nx&&km1>nx.v&&nx.d<=Math.max(80,p.v*6);
+ $('lim').hidden=false;$('lim').className=limV?'':'no';$('lim').textContent=limV||'sin dato';$('lim').setAttribute('aria-label',limV?'Límite '+limV:'Límite sin datos');
+ $('nxt').hidden=!nx;if(nx){$('nxt').firstElementChild.textContent=nx.v;$('nxt').lastElementChild.textContent=nx.d>20?`a ${nx.d} m`:'ahora';$('nxt').classList.toggle('hot',hot)}
+ $('speed').classList.toggle('over',!!limV&&km1>limV||hot)};
 /* nombre del sitio donde estás: se consulta al moverte 400 m, como mucho cada 20 s */
 let hereAt=null,hereT=0;
 const whereAmI=async p=>{const now=Date.now();if((p.acc||0)>500||now-hereT<20000||(hereAt&&dist(hereAt,p.at)<400))return;hereT=now;
